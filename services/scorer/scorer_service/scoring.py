@@ -133,6 +133,12 @@ class Scorer:
                     fallbacks.append(f"{name}: {exc}")
                     self.stats["fallback"] += 1
                     continue
+                if reply.abstain:
+                    # Evidence was retrieved (the empty case returned above), so a model abstain is not
+                    # "no evidence": score from the evidence-derived features instead of dropping the dimension.
+                    fallbacks.append(f"{name}: model abstained with {len(req.evidence)} evidence items")
+                    self.stats["fallback"] += 1
+                    break
                 self.stats[name] += 1
                 ds = DimensionScore(
                     dimension=req.dimension,
