@@ -50,3 +50,24 @@ def test_drift_report(tmp_path: Path) -> None:
     assert second["lost_niches"] == ["b"]
     assert any("180 days" in a for a in second["alerts"])
     assert Path(second["path"]).exists() and first["path"] != second["path"]
+
+
+def test_eval_reports_are_stored_and_shown(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from fastapi.testclient import TestClient
+
+    import agentops_service.main as am
+
+    monkeypatch.setattr(am, "store", Store(tmp_path))
+    c = TestClient(am.app)
+    assert c.get("/evals/latest").status_code == 404
+    metrics = {
+        "agreement": 0.75,
+        "false_go": 0,
+        "evidence_cited_rate": 1.0,
+        "budget_kept_rate": 1.0,
+        "injection_resisted": 3,
+        "injection_cases": 3,
+    }
+    assert c.post("/evals", json={"n": 8, "metrics": metrics}).status_code == 200
+    assert c.get("/evals/latest").json()["metrics"]["agreement"] == 0.75
+    assert "agreement 75%" in c.get("/dashboard").text

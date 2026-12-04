@@ -53,6 +53,13 @@ SERVICES: dict[str, dict[str, object]] = {
 
 # Jobs that run to completion (CronJob / Job), not servers.
 JOBS: dict[str, dict[str, object]] = {
+    "evaluation": {
+        "src": "jobs/evaluation",
+        "pkg": "evaluation",
+        "libs": ["common"],
+        "copy": ["eval/verdicts"],
+        "cmd": '["python", "-m", "evaluation.run"]',
+    },
     "ingestion": {
         "src": "jobs/ingestion",
         "pkg": "ingestion",

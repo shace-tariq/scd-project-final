@@ -29,6 +29,7 @@ resources:
   - jobs/scouts.yaml
   - jobs/drift.yaml
   - jobs/ingestion.yaml
+  - jobs/eval.yaml
 images:
   - name: REGISTRY/gateway
     newName: docker.io/shacetariqqureshi/scd-gateway
@@ -68,6 +69,9 @@ images:
     newTag: latest
   - name: REGISTRY/ingestion
     newName: docker.io/shacetariqqureshi/scd-ingestion
+    newTag: latest
+  - name: REGISTRY/evaluation
+    newName: docker.io/shacetariqqureshi/scd-evaluation
     newTag: latest
   - name: REGISTRY/ui
     newName: docker.io/shacetariqqureshi/scd-ui
