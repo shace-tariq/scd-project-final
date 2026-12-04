@@ -1,6 +1,6 @@
 [tool.pytest.ini_options]
-pythonpath = ["libs/common", "services/verdict", "services/tools", "services/scouts"]
-testpaths = ["services"]
+pythonpath = ["libs/common", "services/verdict", "services/tools", "services/scouts", "services/kb", "services/analyst", "jobs/ingestion"]
+testpaths = ["services", "jobs"]
 addopts = "-q"
 
 [tool.ruff]
@@ -12,7 +12,7 @@ select = ["E", "F", "I", "B", "UP"]
 ignore = ["E501", "UP047"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["idea_common", "verdict_engine", "tools_layer", "scouts"]
+known-first-party = ["idea_common", "verdict_engine", "tools_layer", "scouts", "kb_service", "kbcore", "ideadb", "ingestion", "analyst_service"]
 
 [tool.mypy]
 python_version = "3.12"
