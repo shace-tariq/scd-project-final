@@ -218,3 +218,61 @@ def devto(fetch: Fetch, limit: int = 500) -> Iterator[IdeaCard]:
 
 
 SOURCES: dict[str, Callable[..., Iterator[IdeaCard]]] = {"hackernews": hackernews, "github": github, "devto": devto}
+
+
+# ---------------------------------------------------------------- on-demand search (deep search)
+
+
+def search_query(fetch: Fetch, query: str, limit: int = 40) -> list[IdeaCard]:
+    """Query-based search used when the knowledge base is thin for an idea (orchestrator deep search)."""
+    from urllib.parse import quote_plus
+
+    q = quote_plus(" ".join(query.split()[:12]))
+    cards: list[IdeaCard] = []
+    try:
+        body = fetch(f"https://hn.algolia.com/api/v1/search?query={q}&tags=story&hitsPerPage=30", "hackernews")
+        for h in body.get("hits", []):
+            title = _clean(h.get("title"))
+            if not title:
+                continue
+            link = h.get("url") or f"https://news.ycombinator.com/item?id={h.get('objectID')}"
+            kind = "complaint" if title.lower().startswith("ask hn") else "product"
+            cards.append(
+                IdeaCard(
+                    id=card_id("hackernews", link),
+                    name=_split_title(title)[0],
+                    summary=_split_title(title)[1],
+                    source="hackernews",
+                    url=link,
+                    published_at=datetime.fromtimestamp(h["created_at_i"], UTC).date(),
+                    fetched_at=_today(),
+                    text=_clean(f"{title}. {h.get('story_text') or ''}")[:4000],
+                    kind=kind,
+                    score=int(h.get("points") or 0),
+                )
+            )
+    except Exception as exc:
+        log.warning("hn search failed: %s", exc)
+    try:
+        body = fetch(f"https://api.github.com/search/repositories?q={q}&sort=stars&per_page=20", "github")
+        for it in body.get("items", []):
+            desc = _clean(it.get("description"))
+            if desc:
+                cards.append(
+                    IdeaCard(
+                        id=card_id("github", it["html_url"]),
+                        name=it.get("name") or it["full_name"],
+                        summary=desc[:300],
+                        source="github",
+                        url=it["html_url"],
+                        niche_tags=(it.get("topics") or [])[:8],
+                        published_at=(it.get("created_at") or "")[:10] or None,
+                        fetched_at=_today(),
+                        text=_clean(f"{it.get('name')}: {desc}")[:4000],
+                        kind="repo",
+                        score=int(it.get("stargazers_count") or 0),
+                    )
+                )
+    except Exception as exc:
+        log.warning("github search failed: %s", exc)
+    return cards[:limit]
