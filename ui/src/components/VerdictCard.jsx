@@ -9,9 +9,11 @@ const DIM_NAMES = {
 };
 export const dimName = (d) => DIM_NAMES[d] || d;
 
-function evidenceUrl(evidence, id) {
-  const item = (evidence || []).find((e) => e.evidence_id === id);
-  return item ? item.url : null;
+// The orchestrator sends evidence as { id: {url, quote, ...} }; older results used a list.
+function evidenceItem(evidence, id) {
+  if (!evidence) return null;
+  if (Array.isArray(evidence)) return evidence.find((e) => e.evidence_id === id) || null;
+  return evidence[id] || null;
 }
 
 export function ScoreBar({ score }) {
@@ -24,7 +26,7 @@ export function ScoreBar({ score }) {
   );
 }
 
-export default function VerdictCard({ verdict, evidence = [], cacheHit = false }) {
+export default function VerdictCard({ verdict, evidence = null, cacheHit = false }) {
   if (!verdict) return null;
   const v = verdict;
   const cls = "verdict v-" + v.verdict.replace(/[^A-Z]/g, "").toLowerCase();
@@ -85,12 +87,16 @@ export default function VerdictCard({ verdict, evidence = [], cacheHit = false }
             <tr key={s.dimension} className={v.weakest_dimension === s.dimension ? "weakest" : ""}>
               <td title={s.reason}>{dimName(s.dimension)}</td>
               <td><ScoreBar score={s.score} /></td>
-              <td>{v.weights && v.weights[s.dimension] !== undefined ? (v.weights[s.dimension] * 100).toFixed(0) + "%" : ""}</td>
+              <td>{v.weights && v.weights[s.dimension] !== undefined ? (v.weights[s.dimension] > 1 ? v.weights[s.dimension] : v.weights[s.dimension] * 100).toFixed(0) + "%" : ""}</td>
               <td>{(s.confidence * 100).toFixed(0)}%</td>
               <td className="ev">
                 {(s.evidence_ids || []).slice(0, 4).map((id) => {
-                  const url = evidenceUrl(evidence, id);
-                  return url ? <a key={id} href={url} target="_blank" rel="noreferrer">{id}</a> : <code key={id}>{id}</code>;
+                  const item = evidenceItem(evidence, id);
+                  return item && item.url ? (
+                    <a key={id} href={item.url} target="_blank" rel="noreferrer" title={item.quote || ""}>{id}</a>
+                  ) : (
+                    <code key={id}>{id}</code>
+                  );
                 })}
               </td>
             </tr>

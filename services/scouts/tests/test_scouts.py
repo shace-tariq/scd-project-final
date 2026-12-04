@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from scouts import run as runmod
-from scouts.sources import devto, github, hackernews
+from scouts.sources import devto, github, hackernews, keyword_queries, search_query
 
 HN = {
     "hits": [
@@ -95,3 +95,27 @@ def test_empty_source_reports_zero(monkeypatch: Any, tmp_path: Any) -> None:
     monkeypatch.setattr(runmod, "ToolLayerFetch", lambda url: lambda u, s: [] if "dev.to" in u else {})
     report = runmod.run(["devto"], 5, None, None, "http://tools")
     assert report["sources"]["devto"] == {"cards": 0, "status": "ok", "seconds": report["sources"]["devto"]["seconds"]}
+
+
+def test_keyword_queries_drop_labels_and_filler() -> None:
+    v = keyword_queries(
+        'Likely NO-GO: "A new social media platform to compete with Instagram, built by a solo student"'
+    )
+    assert v[0] == "social media instagram"
+    assert all("likely" not in q and '"' not in q and "platform" not in q for q in v)
+
+
+def test_search_query_falls_back_to_broader_keywords() -> None:
+    urls: list[str] = []
+
+    def fetch(url: str, source: str) -> Any:
+        urls.append(url)
+        broad = "query=study+rooms" in url or "q=study+rooms" in url
+        if source == "hackernews":
+            return HN if broad else {"hits": []}
+        return GH if broad else {"items": []}
+
+    cards = search_query(fetch, "A web app to book free study rooms on campus", enough=1)
+    assert {c.source for c in cards} == {"hackernews", "github"}
+    assert "query=book+study+rooms" in urls[0]  # specific first
+    assert len(urls) <= 10

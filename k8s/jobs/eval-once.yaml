@@ -1,0 +1,29 @@
+# One-off evaluation run (Jenkins evaluation gate). EVAL_LIMIT picks a stratified subset; 0 = all ideas.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: eval-gate
+  namespace: idea-validator
+  labels: { app: eval-gate, part-of: idea-validator }
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 3600
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: { app: eval-gate }
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: eval
+          image: REGISTRY/evaluation:TAG
+          envFrom: [{ configMapRef: { name: app-config } }]
+          env:
+            - { name: GATEWAY_URL, value: "http://gateway:8000" }
+            - { name: EVAL_LIMIT, value: "EVAL_LIMIT_VALUE" }
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { cpu: 200m, memory: 192Mi }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }

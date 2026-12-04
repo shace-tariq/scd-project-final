@@ -62,14 +62,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [gateway, orchestrator, scouts, tools, kb, analyst, ideation, validators, scorer, verdict, critic, agentops, ingestion, ui]
+        image: [gateway, orchestrator, scouts, tools, kb, analyst, ideation, validators, scorer, verdict, critic, agentops, model-server, ingestion, evaluation, ui]
     steps:
       - uses: actions/checkout@v4
       - name: Build image
         run: |
           case "${{ matrix.image }}" in
             ui) f=ui/Dockerfile ;;
-            ingestion) f=jobs/ingestion/Dockerfile ;;
+            ingestion|evaluation) f=jobs/${{ matrix.image }}/Dockerfile ;;
             *) f=services/${{ matrix.image }}/Dockerfile ;;
           esac
           docker build -f "$f" -t ${{ matrix.image }}:${{ github.sha }} .

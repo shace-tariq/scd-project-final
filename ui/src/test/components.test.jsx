@@ -32,6 +32,11 @@ describe("VerdictCard", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
+  it("links evidence given as a map from the orchestrator", () => {
+    render(<VerdictCard verdict={goVerdict} evidence={{ "card_1#c0": { url: "https://github.com/x/y", quote: "q" } }} />);
+    expect(screen.getByRole("link", { name: "card_1#c0" })).toHaveAttribute("href", "https://github.com/x/y");
+  });
+
   it("shows a cached pill on cache hits", () => {
     render(<VerdictCard verdict={goVerdict} cacheHit />);
     expect(screen.getByText("cached")).toBeInTheDocument();
@@ -39,14 +44,14 @@ describe("VerdictCard", () => {
 });
 
 describe("EventLog", () => {
-  it("lists events and the spend so far", () => {
+  it("shows the spend, not the step messages", () => {
     const events = [
       { seq: 1, type: "state", agent: "orchestrator", message: "INTAKE -> EVIDENCE", spend_usd: 0 },
       { seq: 2, type: "fallback", agent: "scorer", message: "hosted model timed out, using rules", spend_usd: 0.0021 },
     ];
     render(<EventLog events={events} />);
     expect(screen.getByTestId("event-log")).toHaveTextContent("Spent so far: $0.0021");
-    expect(screen.getByText("hosted model timed out, using rules")).toBeInTheDocument();
+    expect(screen.queryByText("hosted model timed out, using rules")).not.toBeInTheDocument();
   });
   it("shows a waiting message with no events", () => {
     render(<EventLog events={[]} />);

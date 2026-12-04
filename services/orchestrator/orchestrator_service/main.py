@@ -39,7 +39,7 @@ def load_config() -> Config:
         retries=int(raw.get("retries", 1)),
         timeouts_s=raw.get("timeouts_s", {}),
         min_relevant_evidence=int(raw.get("min_relevant_evidence", 3)),
-        min_sim=float(os.environ.get("EVIDENCE_MIN_SIM", "0.55")),
+        min_sim=float(os.environ.get("EVIDENCE_MIN_SIM", "0.6")),
     )
 
 

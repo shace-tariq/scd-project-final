@@ -22,6 +22,7 @@ from enum import StrEnum
 from typing import Any, Protocol
 
 from idea_common.registry import rubric_set_version
+from idea_common.relevance import is_relevant
 from idea_common.tracing import Budget, BudgetExceeded, Tracer
 
 SCORERS = ("demand", "competition", "feasibility", "risk")
@@ -106,7 +107,7 @@ class Config:
     retries: int = 1
     timeouts_s: dict[str, float] = field(default_factory=lambda: {"scorer": 120})
     min_relevant_evidence: int = 3
-    min_sim: float = 0.55
+    min_sim: float = 0.6
     cache_ttl_s: int = 86400
 
 
@@ -404,7 +405,7 @@ class Orchestrator:
             self.cfg.timeouts_s.get("search", 30),
             input=run.idea[:200],
         )
-        relevant = [h for h in hits if h.get("similarity", 0) >= self.cfg.min_sim]
+        relevant = [h for h in hits if is_relevant(h, self.cfg.min_sim)]
         run.data["preview_evidence"] = relevant[:5]
         run.emit("tool_call", "evidence", f"knowledge base: {len(relevant)} relevant cards", tool="kb/search")
         if len(relevant) < self.cfg.min_relevant_evidence and run.approval_decision is None:
@@ -428,9 +429,14 @@ class Orchestrator:
         self._goto(run, State.SCORING, f"{len(relevant)} relevant cards")
 
     def _s_deep_search(self, run: Run) -> None:
-        out = self._call(
-            run, "scouts", "scouts/on-demand", lambda: self.deps.deep_search(run.idea), 180, input=run.idea[:200]
-        )
+        try:
+            out = self._call(
+                run, "scouts", "scouts/on-demand", lambda: self.deps.deep_search(run.idea), 180, input=run.idea[:200]
+            )
+        except Exception as exc:  # deep search is a bonus: score with the evidence we already have
+            run.emit("fallback", "scouts", f"deep search failed, scoring with existing evidence: {exc}"[:300])
+            self._goto(run, State.SCORING, "deep search failed")
+            return
         run.budget.add(
             cost=self.cfg.estimates["deep_search_usd"],
             pages=int(out.get("pages", self.cfg.estimates["deep_search_pages"])),

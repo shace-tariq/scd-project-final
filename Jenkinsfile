@@ -3,10 +3,11 @@
 // Credentials: 'dockerhub' (username + access token).
 pipeline {
   agent any
-  options { timestamps(); timeout(time: 90, unit: 'MINUTES'); disableConcurrentBuilds() }
+  options { timestamps(); timeout(time: 120, unit: 'MINUTES'); disableConcurrentBuilds() }
+  triggers { cron(env.BRANCH_NAME == 'main' ? 'H 1 * * *' : '') }   // nightly full evaluation on main
   environment {
     REGISTRY = 'docker.io/shacetariqqureshi'
-    IMAGES = 'gateway orchestrator scouts tools kb analyst ideation validators scorer verdict critic agentops ingestion ui'
+    IMAGES = 'gateway orchestrator scouts tools kb analyst ideation validators scorer verdict critic agentops ingestion evaluation ui'
   }
   stages {
     stage('Checkout') {
@@ -30,7 +31,7 @@ pipeline {
         sh '''
           set -e
           for s in $IMAGES; do
-            case $s in ui) f=ui/Dockerfile ;; ingestion) f=jobs/ingestion/Dockerfile ;; *) f=services/$s/Dockerfile ;; esac
+            case $s in ui) f=ui/Dockerfile ;; ingestion|evaluation) f=jobs/$s/Dockerfile ;; *) f=services/$s/Dockerfile ;; esac
             docker build -f $f -t $REGISTRY/scd-$s:$TAG -t $REGISTRY/scd-$s:latest .
           done
         '''
@@ -81,7 +82,13 @@ pipeline {
     }
     stage('Evaluation gate') {
       when { branch 'main' }
-      steps { sh 'scripts/check_eval.sh' }
+      steps {
+        script {
+          // Nightly (timer) builds run the full labelled set; merges run a stratified subset of 8.
+          def nightly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+          sh "TAG=${env.TAG} scripts/check_eval.sh ${nightly ? 0 : 8}"
+        }
+      }
     }
   }
   post {

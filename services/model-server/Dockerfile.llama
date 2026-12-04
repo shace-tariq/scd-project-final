@@ -1,0 +1,9 @@
+# llama.cpp server with the fine-tuned GGUF baked in (the pod has no internet, so the model is imported at
+# build time). Build from the repository root:
+#   docker build -f services/model-server/Dockerfile.llama --build-arg MODEL_GGUF_URL=<release asset url> \
+#     -t docker.io/shacetariqqureshi/scd-model-llama:<tag> .
+FROM ghcr.io/ggml-org/llama.cpp:server
+ARG MODEL_GGUF_URL
+ADD ${MODEL_GGUF_URL} /models/scorer.gguf
+EXPOSE 8080
+CMD ["-m", "/models/scorer.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "--alias", "scorer-lora", "-t", "2"]

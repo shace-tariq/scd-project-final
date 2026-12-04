@@ -223,43 +223,88 @@ SOURCES: dict[str, Callable[..., Iterator[IdeaCard]]] = {"hackernews": hackernew
 # ---------------------------------------------------------------- on-demand search (deep search)
 
 
-def search_query(fetch: Fetch, query: str, limit: int = 40) -> list[IdeaCard]:
-    """Query-based search used when the knowledge base is thin for an idea (orchestrator deep search)."""
+_STOPWORDS = set(
+    """a an and are as at be by can for from has have how i in into is it its of on or our so that the their them
+    they this to too up us we what when where which who will with without you your my me via than then also each
+    all any more most other some such only own same very just about over under after before while both between
+    help helps helping find finds finding use uses using used make makes making let lets get gets allow allows
+    based built build builds building new simple easy better best real time free online platform platforms app apps
+    application web website mobile tool tools service services system solution product startup idea people users
+    user like compete competing alternative likely go no-go nogo""".split()
+)
+
+
+def keyword_queries(idea: str, max_terms: int = 3) -> list[str]:
+    """Short keyword queries for search APIs, most specific first.
+
+    HN (Algolia) and GitHub search match every word, so a whole sentence finds nothing. Drops a leading
+    label such as 'Likely GO:', quotes, punctuation, stopwords and generic product words.
+    """
+    text = re.sub(r"^\s*[\w /-]{1,24}:\s*", "", idea.strip())  # "Likely NO-GO: ..." -> "..."
+    words: list[str] = []
+    for w in re.findall(r"[A-Za-z0-9][A-Za-z0-9+#.-]*", text.lower()):
+        w = w.strip(".-")
+        if len(w) < 3 or w in _STOPWORDS or w in words:
+            continue
+        words.append(w)
+    if not words:
+        return [" ".join(text.split()[:6])] if text.strip() else []
+    variants = [" ".join(words[:max_terms])]
+    variants += [f"{a} {b}" for a, b in zip(words[:5], words[1:6], strict=False)]  # two-word phrases, in order
+    variants.append(words[0])
+    return list(dict.fromkeys(v for v in variants if v))
+
+
+def search_query(fetch: Fetch, query: str, limit: int = 40, enough: int = 8, max_calls: int = 10) -> list[IdeaCard]:
+    """Query-based search used when the knowledge base is thin for an idea (orchestrator deep search).
+
+    Tries keyword variants from specific to broad, per source, until that source has `enough` results.
+    """
     from urllib.parse import quote_plus
 
-    q = quote_plus(" ".join(query.split()[:12]))
-    cards: list[IdeaCard] = []
-    try:
-        body = fetch(f"https://hn.algolia.com/api/v1/search?query={q}&tags=story&hitsPerPage=30", "hackernews")
-        for h in body.get("hits", []):
-            title = _clean(h.get("title"))
-            if not title:
-                continue
-            link = h.get("url") or f"https://news.ycombinator.com/item?id={h.get('objectID')}"
-            kind = "complaint" if title.lower().startswith("ask hn") else "product"
-            cards.append(
-                IdeaCard(
-                    id=card_id("hackernews", link),
-                    name=_split_title(title)[0],
-                    summary=_split_title(title)[1],
-                    source="hackernews",
-                    url=link,
-                    published_at=datetime.fromtimestamp(h["created_at_i"], UTC).date(),
-                    fetched_at=_today(),
-                    text=_clean(f"{title}. {h.get('story_text') or ''}")[:4000],
-                    kind=kind,
-                    score=int(h.get("points") or 0),
-                )
-            )
-    except Exception as exc:
-        log.warning("hn search failed: %s", exc)
-    try:
-        body = fetch(f"https://api.github.com/search/repositories?q={q}&sort=stars&per_page=20", "github")
-        for it in body.get("items", []):
-            desc = _clean(it.get("description"))
-            if desc:
-                cards.append(
-                    IdeaCard(
+    variants = keyword_queries(query)
+    log.info("deep search variants: %s", variants)
+    calls = 0
+    hn: dict[str, IdeaCard] = {}
+    gh: dict[str, IdeaCard] = {}
+    for v in variants:
+        if calls >= max_calls or (len(hn) >= enough and len(gh) >= enough):
+            break
+        q = quote_plus(v)
+        if len(hn) < enough:
+            calls += 1
+            try:
+                body = fetch(f"https://hn.algolia.com/api/v1/search?query={q}&tags=story&hitsPerPage=30", "hackernews")
+                for h in body.get("hits", []):
+                    title = _clean(h.get("title"))
+                    if not title:
+                        continue
+                    link = h.get("url") or f"https://news.ycombinator.com/item?id={h.get('objectID')}"
+                    kind = "complaint" if title.lower().startswith("ask hn") else "product"
+                    card = IdeaCard(
+                        id=card_id("hackernews", link),
+                        name=_split_title(title)[0],
+                        summary=_split_title(title)[1],
+                        source="hackernews",
+                        url=link,
+                        published_at=datetime.fromtimestamp(h["created_at_i"], UTC).date(),
+                        fetched_at=_today(),
+                        text=_clean(f"{title}. {h.get('story_text') or ''}")[:4000],
+                        kind=kind,
+                        score=int(h.get("points") or 0),
+                    )
+                    hn.setdefault(card.id, card)
+            except Exception as exc:
+                log.warning("hn search failed for %r: %s", v, exc)
+        if len(gh) < enough and calls < max_calls:
+            calls += 1
+            try:
+                body = fetch(f"https://api.github.com/search/repositories?q={q}&sort=stars&per_page=20", "github")
+                for it in body.get("items", []):
+                    desc = _clean(it.get("description"))
+                    if not desc:
+                        continue
+                    card = IdeaCard(
                         id=card_id("github", it["html_url"]),
                         name=it.get("name") or it["full_name"],
                         summary=desc[:300],
@@ -272,7 +317,7 @@ def search_query(fetch: Fetch, query: str, limit: int = 40) -> list[IdeaCard]:
                         kind="repo",
                         score=int(it.get("stargazers_count") or 0),
                     )
-                )
-    except Exception as exc:
-        log.warning("github search failed: %s", exc)
-    return cards[:limit]
+                    gh.setdefault(card.id, card)
+            except Exception as exc:
+                log.warning("github search failed for %r: %s", v, exc)
+    return (list(hn.values()) + list(gh.values()))[:limit]
