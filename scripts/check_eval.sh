@@ -14,7 +14,8 @@ kubectl -n $NS wait --for=condition=complete job/eval-gate --timeout=3000s || tr
 kubectl -n $NS logs job/eval-gate | tee /tmp/eval.log
 METRICS=$(grep '^{' /tmp/eval.log | tail -1)
 [ -n "$METRICS" ] || { echo "no metrics in the evaluation output"; exit 1; }
-python3 - "$METRICS" <<'PY'
+PY=$(command -v python || command -v python3)
+"$PY" - "$METRICS" <<'PY'
 import json, sys, pathlib
 m = json.loads(sys.argv[1])
 p = pathlib.Path("eval/verdicts/baseline.json")
