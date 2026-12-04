@@ -9,11 +9,10 @@ export default function RunPanel({ r }) {
   return (
     <div className="run">
       {error && <p className="error" role="alert">{error}</p>}
-      {run && run.state !== "DONE" && <p className="state">State: {run.state}</p>}
       {run && run.state === "FAILED" && <p className="error">The run failed: {run.error}</p>}
       {run && <Questions key={run.run_id + (run.questions || []).join()} questions={run.questions} onSubmit={r.answer} busy={busy} />}
       {run && <ApprovalPrompt approval={run.approval} onDecide={r.approve} busy={busy} />}
-      {run && !run.cache_hit && <EventLog events={events} />}
+      {run && <EventLog events={events} done={["DONE", "FAILED", "CANCELLED"].includes(run.state)} />}
     </div>
   );
 }

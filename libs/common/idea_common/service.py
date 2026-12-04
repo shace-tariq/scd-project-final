@@ -76,7 +76,10 @@ class ServiceClient:
                 if r.status_code >= 500 and attempt < self.retries:
                     last = httpx.HTTPStatusError(f"{r.status_code}", request=r.request, response=r)
                 else:
-                    r.raise_for_status()
+                    if r.status_code >= 400:  # keep the callee's error detail in the message the run shows
+                        raise httpx.HTTPStatusError(
+                            f"{r.status_code} from {self.base_url}{path}: {r.text[:300]}", request=r.request, response=r
+                        )
                     return r
             except (httpx.ConnectError, httpx.ReadTimeout, httpx.RemoteProtocolError) as exc:
                 last = exc
