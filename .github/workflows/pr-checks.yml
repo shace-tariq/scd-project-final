@@ -89,6 +89,8 @@ jobs:
         run: python3 scripts/gen_configmaps.py --check
       - name: Dockerfiles match the generator
         run: python3 scripts/gen_dockerfiles.py --check
+      - name: Deployments match the generator
+        run: pip install -q pyyaml && python3 scripts/gen_k8s.py --check
       - name: Validate Kubernetes manifests
         run: |
           curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz

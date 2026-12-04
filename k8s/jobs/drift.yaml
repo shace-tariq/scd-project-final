@@ -1,0 +1,60 @@
+# M13 daily drift report: KB coverage and freshness compared with the previous report.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: drift-daily
+  namespace: idea-validator
+  labels:
+    app: drift-daily
+    part-of: idea-validator
+spec:
+  schedule: 0 4 * * *
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app: drift-daily
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: drift-daily
+            image: REGISTRY/agentops:TAG
+            command:
+            - python
+            - -c
+            - import urllib.request as u,sys;r=u.urlopen(u.Request('http://agentops:8000/drift',data=b'{}',headers={'content-type':'application/json'}),timeout=600);print(r.read().decode()[:2000])
+            envFrom:
+            - configMapRef:
+                name: app-config
+            env: []
+            volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                cpu: 500m
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                - ALL
+          volumes:
+          - name: tmp
+            emptyDir: {}

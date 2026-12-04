@@ -1,0 +1,74 @@
+# Deploy everything: kubectl apply -k k8s/
+# Jenkins sets newTag to the commit SHA (scripts/deploy.sh); newName points at Docker Hub.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 00-namespace.yaml
+  - config/app-config.yaml
+  - config/verdict-configmap.yaml
+  - config/budgets-configmap.yaml
+  - config/tools-configmap.yaml
+  - network/policies.yaml
+  - data/postgres.yaml
+  - data/redis.yaml
+  - apps/tools.yaml
+  - apps/scouts.yaml
+  - apps/kb.yaml
+  - apps/analyst.yaml
+  - apps/scorer.yaml
+  - apps/validators.yaml
+  - apps/verdict.yaml
+  - apps/critic.yaml
+  - apps/ideation.yaml
+  - apps/orchestrator.yaml
+  - apps/agentops.yaml
+  - apps/gateway.yaml
+  - apps/ui.yaml
+  - apps/ingress.yaml
+  - apps/hpa.yaml
+  - jobs/scouts.yaml
+  - jobs/drift.yaml
+  - jobs/ingestion.yaml
+images:
+  - name: REGISTRY/gateway
+    newName: docker.io/shacetariqqureshi/scd-gateway
+    newTag: latest
+  - name: REGISTRY/orchestrator
+    newName: docker.io/shacetariqqureshi/scd-orchestrator
+    newTag: latest
+  - name: REGISTRY/scouts
+    newName: docker.io/shacetariqqureshi/scd-scouts
+    newTag: latest
+  - name: REGISTRY/tools
+    newName: docker.io/shacetariqqureshi/scd-tools
+    newTag: latest
+  - name: REGISTRY/kb
+    newName: docker.io/shacetariqqureshi/scd-kb
+    newTag: latest
+  - name: REGISTRY/analyst
+    newName: docker.io/shacetariqqureshi/scd-analyst
+    newTag: latest
+  - name: REGISTRY/ideation
+    newName: docker.io/shacetariqqureshi/scd-ideation
+    newTag: latest
+  - name: REGISTRY/validators
+    newName: docker.io/shacetariqqureshi/scd-validators
+    newTag: latest
+  - name: REGISTRY/scorer
+    newName: docker.io/shacetariqqureshi/scd-scorer
+    newTag: latest
+  - name: REGISTRY/verdict
+    newName: docker.io/shacetariqqureshi/scd-verdict
+    newTag: latest
+  - name: REGISTRY/critic
+    newName: docker.io/shacetariqqureshi/scd-critic
+    newTag: latest
+  - name: REGISTRY/agentops
+    newName: docker.io/shacetariqqureshi/scd-agentops
+    newTag: latest
+  - name: REGISTRY/ingestion
+    newName: docker.io/shacetariqqureshi/scd-ingestion
+    newTag: latest
+  - name: REGISTRY/ui
+    newName: docker.io/shacetariqqureshi/scd-ui
+    newTag: latest
