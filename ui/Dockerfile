@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund
 COPY ui/ ./
 RUN npm test && npm run build
 
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM nginxinc/nginx-unprivileged:1.31.0-alpine
 USER root
 RUN apk upgrade --no-cache
 COPY ui/nginx.conf /etc/nginx/conf.d/default.conf
