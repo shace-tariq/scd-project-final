@@ -50,6 +50,7 @@ In **Git Bash** from the repository root:
 scripts/build_local.sh dev            # builds all 15 images and loads them into minikube (first time ~20-30 min)
 scripts/create_secrets.sh             # asks for the Groq key in the terminal; nothing is saved to files
 scripts/deploy.sh dev --seed          # Postgres/Redis, migrations, all modules, then loads the 2,237-card snapshot
+# (if a rollout failed, the snapshot was not loaded: run scripts/seed_kb.sh dev once the pods are up)
 kubectl -n idea-validator get pods
 ```
 
