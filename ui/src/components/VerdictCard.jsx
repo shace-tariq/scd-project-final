@@ -87,7 +87,7 @@ export default function VerdictCard({ verdict, evidence = null, cacheHit = false
             <tr key={s.dimension} className={v.weakest_dimension === s.dimension ? "weakest" : ""}>
               <td title={s.reason}>{dimName(s.dimension)}</td>
               <td><ScoreBar score={s.score} /></td>
-              <td>{v.weights && v.weights[s.dimension] !== undefined ? (v.weights[s.dimension] * 100).toFixed(0) + "%" : ""}</td>
+              <td>{v.weights && v.weights[s.dimension] !== undefined ? (v.weights[s.dimension] > 1 ? v.weights[s.dimension] : v.weights[s.dimension] * 100).toFixed(0) + "%" : ""}</td>
               <td>{(s.confidence * 100).toFixed(0)}%</td>
               <td className="ev">
                 {(s.evidence_ids || []).slice(0, 4).map((id) => {

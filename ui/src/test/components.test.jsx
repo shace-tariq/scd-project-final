@@ -44,14 +44,14 @@ describe("VerdictCard", () => {
 });
 
 describe("EventLog", () => {
-  it("lists events and the spend so far", () => {
+  it("shows the spend, not the step messages", () => {
     const events = [
       { seq: 1, type: "state", agent: "orchestrator", message: "INTAKE -> EVIDENCE", spend_usd: 0 },
       { seq: 2, type: "fallback", agent: "scorer", message: "hosted model timed out, using rules", spend_usd: 0.0021 },
     ];
     render(<EventLog events={events} />);
     expect(screen.getByTestId("event-log")).toHaveTextContent("Spent so far: $0.0021");
-    expect(screen.getByText("hosted model timed out, using rules")).toBeInTheDocument();
+    expect(screen.queryByText("hosted model timed out, using rules")).not.toBeInTheDocument();
   });
   it("shows a waiting message with no events", () => {
     render(<EventLog events={[]} />);

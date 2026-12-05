@@ -39,12 +39,11 @@ done
 if [ "$failed" = 1 ]; then
   echo "rolling back"
   for d in $DEPLOYS; do kubectl -n $NS rollout undo "$d" || true; done
+  [ "$SEED" = "--seed" ] && echo "knowledge base NOT seeded: fix the rollout, then run scripts/seed_kb.sh $TAG"
   exit 1
 fi
 
 if [ "$SEED" = "--seed" ]; then
-  kubectl -n $NS delete job ingest-snapshot --ignore-not-found
-  render k8s/jobs/ingest-once.yaml | kubectl apply -f -
-  kubectl -n $NS wait --for=condition=complete job/ingest-snapshot --timeout=1200s
+  scripts/seed_kb.sh "$TAG"
 fi
 echo "deployed $TAG"
