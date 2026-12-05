@@ -1,0 +1,21 @@
+[tool.pytest.ini_options]
+pythonpath = ["libs/common", "services/verdict"]
+testpaths = ["services"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["idea_common", "verdict_engine"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "libs/common:services/verdict"
+explicit_package_bases = true
