@@ -18,8 +18,29 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Type check
         run: mypy libs/common services/verdict/verdict_engine
-      - name: Unit tests (verdict engine)
-        run: pytest services/verdict
+      - name: Unit and component tests (all Python modules)
+        env: { EMBEDDER: hash, RERANKER: overlap }
+        run: pytest
+
+  retrieval-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-bge-small-minilm-v1
+      - name: Retrieval quality on 20+ hand-written queries
+        env: { FASTEMBED_CACHE: ~/.cache/fastembed }
+        run: |
+          export FASTEMBED_CACHE=$HOME/.cache/fastembed
+          python eval/retrieval/run_eval.py
+          pytest eval/retrieval -q
 
   docker:
     runs-on: ubuntu-latest
