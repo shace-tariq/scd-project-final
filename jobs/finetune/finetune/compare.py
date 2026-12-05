@@ -3,7 +3,7 @@
 python -m finetune.compare --test data/finetune/test.jsonl \
     --backend base=openai:http://localhost:8081/v1@base \
     --backend finetuned=openai:http://localhost:8082/v1@scorer-lora \
-    --backend hosted=openai:https://api.groq.com/openai/v1@llama-3.1-8b-instant#LLM_API_KEY \
+    --backend hosted=openai:https://api.groq.com/openai/v1@openai/gpt-oss-120b#LLM_API_KEY \
     --out docs/eval/finetune-comparison.md
 
 Backend spec: name=openai:<base_url>@<model>[#ENV_VAR_WITH_KEY] or name=hf:<local model dir> (Kaggle GPU).

@@ -77,6 +77,8 @@ class OpenAICompatible:
     price_out_per_1k: float = 0.0
     timeout_s: float = 60.0
     name: str = ""
+    extra_body: dict[str, Any] = field(default_factory=dict)  # e.g. {"reasoning_effort": "low"} for gpt-oss
+    min_max_tokens: int = 0  # reasoning models spend tokens before the answer; raise small max_tokens to this
 
     def __post_init__(self) -> None:
         self.base_url = self.base_url.rstrip("/")
@@ -90,8 +92,9 @@ class OpenAICompatible:
         body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            "max_tokens": max_tokens,
+            "max_tokens": max(max_tokens, self.min_max_tokens),
             "temperature": temperature,
+            **self.extra_body,
         }
         url = self.base_url + ("/chat/completions" if self.base_url.endswith("/v1") else "/v1/chat/completions")
         started = time.perf_counter()
@@ -188,4 +191,6 @@ def hosted_from_env(prefix: str = "LLM") -> OpenAICompatible | None:
         price_in_per_1k=float(os.environ.get(f"{prefix}_PRICE_IN_PER_1K", "0.00015")),
         price_out_per_1k=float(os.environ.get(f"{prefix}_PRICE_OUT_PER_1K", "0.0006")),
         name=f"hosted:{model}",
+        extra_body=json.loads(os.environ.get(f"{prefix}_EXTRA_BODY") or "{}"),
+        min_max_tokens=int(os.environ.get(f"{prefix}_MIN_MAX_TOKENS", "0")),
     )
