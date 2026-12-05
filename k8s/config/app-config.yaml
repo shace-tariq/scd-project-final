@@ -41,7 +41,7 @@ data:
   COMPETITOR_MIN_SIM: "0.72"
   DUPLICATE_MIN_SIM: "0.85"
   # Gateway
-  CORS_ORIGINS: http://localhost:5173
+  CORS_ORIGINS: http://localhost:5173,http://localhost:8080,http://127.0.0.1:8080
   RATE_LIMIT_PER_MIN: "120"
   RATE_LIMIT_HEAVY_PER_MIN: "10"
   TRACE_STDOUT: "0"
