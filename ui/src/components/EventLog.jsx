@@ -10,7 +10,7 @@ export default function EventLog({ events, done = false }) {
     for (const e of events || []) {
       if (logged.current.has(e.seq)) continue;
       logged.current.add(e.seq);
-      console.debug(`[run] ${ICON[e.type] || "·"} ${e.agent}: ${e.message}`, e);
+      console.log(`[run] ${ICON[e.type] || "·"} ${e.agent}: ${e.message}`, e);
     }
   }, [events]);
   if (done) return null;
