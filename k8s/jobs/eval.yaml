@@ -1,0 +1,34 @@
+# M13 evaluation harness, nightly. Runs every labelled idea through the gateway and stores the report in
+# AgenticOps (/evals/latest, dashboard). Jenkins runs the same image as a one-off Job (scripts/check_eval.sh).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: eval-nightly
+  namespace: idea-validator
+  labels: { app: eval-nightly, part-of: idea-validator }
+spec:
+  schedule: "0 1 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels: { app: eval-nightly }
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: eval
+              image: REGISTRY/evaluation:TAG
+              envFrom: [{ configMapRef: { name: app-config } }]
+              env:
+                - { name: GATEWAY_URL, value: "http://gateway:8000" }
+              resources:
+                requests: { cpu: 20m, memory: 64Mi }
+                limits: { cpu: 200m, memory: 192Mi }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }

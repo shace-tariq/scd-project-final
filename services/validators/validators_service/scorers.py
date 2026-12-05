@@ -20,6 +20,7 @@ from typing import Any, Protocol
 from pydantic import BaseModel, Field
 
 from idea_common.feature_rules import rule_score
+from idea_common.relevance import is_relevant
 from idea_common.schemas import Dimension, DimensionScore
 
 SCORERS = ("demand", "competition", "feasibility", "risk")
@@ -114,8 +115,8 @@ class ScorerResult(BaseModel):
 
 @dataclass
 class Settings:
-    min_sim: float = float(os.environ.get("EVIDENCE_MIN_SIM", "0.55"))
-    competitor_sim: float = float(os.environ.get("COMPETITOR_MIN_SIM", "0.62"))
+    min_sim: float = float(os.environ.get("EVIDENCE_MIN_SIM", "0.6"))
+    competitor_sim: float = float(os.environ.get("COMPETITOR_MIN_SIM", "0.72"))
     duplicate_sim: float = float(os.environ.get("DUPLICATE_MIN_SIM", "0.85"))
     model_weight: float = float(os.environ.get("MODEL_WEIGHT", "0.6"))
 
@@ -211,7 +212,7 @@ def demand(req: ScorerRequest, deps: Deps, st: Settings) -> ScorerResult:
         {"kind": "tool_call", "tool": "kb/search", "results": len(hits)},
         {"kind": "tool_call", "tool": "kb/search(pain)", "results": len(pain)},
     ]
-    relevant = _unique_cards([h for h in hits + pain if h.get("similarity", 0) >= st.min_sim])
+    relevant = _unique_cards([h for h in hits + pain if is_relevant(h, st.min_sim)])
     platforms = {p for h in relevant for p in (h.get("platforms") or [h.get("source")])}
     complaints = [
         h
@@ -260,7 +261,7 @@ def competition(req: ScorerRequest, deps: Deps, st: Settings) -> ScorerResult:
     pain = [
         h
         for h in deps.search(req.idea + " missing feature wish alternative", k=6, kinds=["complaint", "article"])
-        if h.get("similarity", 0) >= st.min_sim
+        if is_relevant(h, st.min_sim)
     ]
     feats = {
         "n_competitors": float(len(competitors)),
@@ -368,11 +369,9 @@ def risk(req: ScorerRequest, deps: Deps, st: Settings) -> ScorerResult:
     platforms = sorted(set(re.findall(PLATFORMS, text)))
     blockers = [name for name, rx in BLOCKERS.items() if re.search(rx, text)]
     hits = [
-        h
-        for h in deps.search(req.idea + " privacy legal terms of service ban data", k=6)
-        if h.get("similarity", 0) >= st.min_sim
+        h for h in deps.search(req.idea + " privacy legal terms of service ban data", k=6) if is_relevant(h, st.min_sim)
     ]
-    hits = hits or [h for h in deps.search(req.idea, k=4) if h.get("similarity", 0) >= st.min_sim]
+    hits = hits or [h for h in deps.search(req.idea, k=4) if is_relevant(h, st.min_sim)]
     calls.append({"kind": "tool_call", "tool": "kb/search(risk)", "results": len(hits)})
     feats = {
         "sensitive_terms": float(len(sensitive)),
