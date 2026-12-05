@@ -13,6 +13,11 @@ format and the evidence rule. It never sees or decides a verdict.
 | 6. Compare base / fine-tuned / hosted | last notebook cell → `docs/eval/finetune-comparison.md` | Kaggle |
 | 7. Serve | upload the `.gguf` as a GitHub release asset, build `services/model-server/Dockerfile.llama` with `MODEL_GGUF_URL`, apply `k8s/optional/model-server.yaml` | laptop |
 
+**On the Windows laptop (Git Bash, Docker only):** `scripts/finetune_data.sh draft` (teacher labels, asks for the Groq
+key), then `scripts/finetune_data.sh check` (each member), then `scripts/finetune_data.sh write`, commit
+`data/finetune/` and push. The committed drafts are rule-labelled (`label_source: rules`, built without a key) so
+training is never blocked; `draft` replaces them with teacher labels and keeps the same train/test split.
+
 Set `PYTHONPATH` the same way the tests do (see `pyproject.toml`), for example in PowerShell:
 `$env:PYTHONPATH = "libs/common;libs/db;libs/kbcore;services/scorer;services/validators;services/kb;services/analyst;jobs/finetune"`.
 
