@@ -1,0 +1,43 @@
+# Collects idea cards from the official APIs through the M5 tool layer and commits a snapshot.
+# Runs on demand, weekly, or on a push to the data-collect branch.
+name: collect-data
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+  push:
+    branches: [data-collect]
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r services/tools/requirements.txt -e libs/common
+      - name: Start M5 tool layer
+        run: |
+          cd services/tools && nohup uvicorn tools_layer.main:app --port 8001 > /tmp/tools.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:8001/health && break; sleep 1; done
+      - name: Run scouts (all sources) through M5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TOOLS_URL: http://localhost:8001
+          PYTHONPATH: services/scouts
+        run: python -m scouts.run --source all --limit 800 --out data/snapshot/cards.jsonl | tee /tmp/scout-report.json
+      - name: Tool layer stats
+        run: curl -s localhost:8001/stats; tail -20 /tmp/tools.log
+      - name: Commit snapshot
+        run: |
+          wc -l data/snapshot/cards.jsonl
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshot/cards.jsonl
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "data: refresh idea card snapshot ($(wc -l < data/snapshot/cards.jsonl) cards)"
+          git push

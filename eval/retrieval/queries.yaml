@@ -1,0 +1,453 @@
+version: 1
+metric: hit@5 (share of queries with a relevant card in the top 5) and MRR@10
+note: Relevant cards were picked by the rule, then checked by hand. Remove ids that are not really relevant.
+queries:
+- query: app to track personal spending and budgets
+  relevant:
+  - card_0508fe3801
+  - card_0745ad40b5
+  - card_11187dd3aa
+  - card_13bc1fe360
+  - card_1eb6165a36
+  - card_1ee3b5f39a
+  - card_2ab5c04e20
+  - card_3149844d11
+  - card_3225abccbb
+  - card_33e67ff3b8
+  - card_3795f71366
+  - card_40600205e5
+  - card_423b5559a9
+  - card_441d2fda76
+  - card_444dd62a57
+  - card_67246b77f5
+  - card_70a07179a4
+  - card_75adb2773b
+  - card_830b74fcc8
+  - card_831b78be1e
+  - card_8d4590a60f
+  - card_9903560d35
+  - card_9a1de4849f
+  - card_9c09fb3421
+  - card_9cdeabe11a
+  - card_a24014b31a
+  - card_a8922e1469
+  - card_b013ebf844
+  - card_b507ce0255
+  - card_b6e19edc80
+  - card_c10ea63665
+  - card_c4db3bf17c
+  - card_c55105e120
+  - card_c5e6dd8325
+  - card_cb1cb2dcc8
+  - card_cf4a3acbf8
+  - card_d41ded3951
+  - card_dd2d915f3c
+  - card_dec6761e17
+  - card_df4675beed
+  rule: budget|expense|personal finance|money
+- query: study tool with flashcards and spaced repetition
+  relevant:
+  - card_02d6c19449
+  - card_083c980da7
+  - card_32ad5ad51d
+  - card_63331766e2
+  - card_79181653a2
+  - card_7d96b2f23e
+  - card_948b1ab68a
+  - card_dcafa4a279
+  - card_e69c1ad0e2
+  - card_ff2b614ab0
+  rule: flashcard|spaced repetition|anki
+- query: generate invoices for freelancers
+  relevant:
+  - card_2edd01e947
+  - card_46d2e6d01a
+  - card_5239fe24aa
+  - card_84a52344a5
+  - card_c47a485708
+  - card_de7b1e7579
+  - card_ed124b7ec9
+  rule: invoice
+- query: habit tracker that works offline
+  relevant:
+  - card_06ca201472
+  - card_1811dd7808
+  - card_98e88adc2a
+  - card_b148ae180b
+  - card_dbd0b9c39e
+  rule: habit
+- query: AI that helps with job applications and resumes
+  relevant:
+  - card_01a1df1cd6
+  - card_1ff4ca188c
+  - card_2d1e51b27e
+  - card_3ee2e182a8
+  - card_57401ed479
+  - card_83e25603be
+  - card_8d93ba7443
+  - card_8ec1ecc184
+  - card_c52241da86
+  - card_cc318f7ccf
+  - card_dbcc1c9cd6
+  - card_e046f447f0
+  - card_f2077447a3
+  rule: resume|job appl|job search|\bcv\b
+- query: markdown note taking app
+  relevant:
+  - card_0eebdc4bc8
+  - card_108d951485
+  - card_1dfd989c29
+  - card_1f6a3b826c
+  - card_2a030a511c
+  - card_408af06ebe
+  - card_491fa594a7
+  - card_4dcdc68add
+  - card_4e18f632a7
+  - card_51d7d46031
+  - card_542e92e95e
+  - card_62664f606a
+  - card_62bd8a3995
+  - card_63b6a89a82
+  - card_79181653a2
+  - card_88c7c1796d
+  - card_923beca889
+  - card_93109449d1
+  - card_a36616f602
+  - card_a38cb7334f
+  - card_adf976f2e1
+  - card_b4e48fbfcb
+  - card_b7a62996ec
+  - card_bbf74fe572
+  - card_c35e86fd62
+  - card_d46e834cc3
+  - card_d6d4a727f6
+  - card_d83cc28f26
+  - card_e69c1ad0e2
+  - card_f1487f25f8
+  - card_f336c34b55
+  rule: markdown|notes app|note-taking|note taking
+- query: edit, merge or sign PDF files
+  relevant:
+  - card_01c98540b1
+  - card_035450dd25
+  - card_08f024d8a7
+  - card_141c907097
+  - card_1500e6d8a2
+  - card_2a850ee1c6
+  - card_2d9a1415ec
+  - card_31baab9e5c
+  - card_46d2e6d01a
+  - card_489d12c7df
+  - card_4afb7ebe1d
+  - card_55be484021
+  - card_5723ef68f2
+  - card_5be0610581
+  - card_610113185b
+  - card_68050e5494
+  - card_6a1adb027d
+  - card_6ab04233b6
+  - card_7be5813529
+  - card_8d93ba7443
+  - card_9295a5fac9
+  - card_9353638441
+  - card_a72c13bc5b
+  - card_a8923ad735
+  - card_ab758991f9
+  - card_ab9764a382
+  - card_b8af2564e8
+  - card_b959a04b85
+  - card_bf81483ae1
+  - card_c47a485708
+  - card_de0214a676
+  - card_df9a9f4874
+  - card_e0163ff7fa
+  - card_e220a8e109
+  - card_e60e324a69
+  - card_e6dffde92b
+  rule: \bpdf
+- query: monitoring and health checks for kubernetes clusters
+  relevant:
+  - card_0d7c922983
+  - card_5596f9da9a
+  - card_5e4d75a8de
+  - card_754c0a9d62
+  - card_ac5403a00d
+  - card_c1dc7dafdc
+  - card_e046e81329
+  rule: kubernetes|k8s
+- query: web accessibility testing
+  relevant:
+  - card_015e34f92a
+  - card_048c8518eb
+  - card_22b59fed12
+  - card_3cd28ac74a
+  - card_5192d762b4
+  - card_6d5a3845e0
+  - card_79ea6f30e5
+  - card_80b5b96e50
+  - card_9268cec7ad
+  - card_94ac90ca78
+  - card_a71b0b42ad
+  - card_aa0258ce48
+  - card_ab5390db26
+  - card_bb01f5401f
+  - card_cf60cdd8ae
+  - card_cf928dec4d
+  - card_d46c5f3f5b
+  - card_d7e9e6ef18
+  - card_e220a8e109
+  - card_e39edd6109
+  - card_ec7ee92035
+  - card_f2c1838fc9
+  - card_f38cac0f9d
+  - card_f5b3ca6888
+  rule: accessib|a11y|screen reader
+- query: measure carbon footprint of cloud infrastructure
+  relevant:
+  - card_01368fd1ed
+  - card_0b6bf92df2
+  - card_1bbc9c7298
+  - card_2012f24282
+  - card_2177ab71f7
+  - card_2943f46129
+  - card_37baac97d9
+  - card_419961da53
+  - card_4587348401
+  - card_48938386b7
+  - card_4e885a031a
+  - card_56e5bb4f77
+  - card_59e19ed3c4
+  - card_8924180dd0
+  - card_90e72c4ee8
+  - card_a8a17b5222
+  - card_b35c0effb9
+  - card_c16a9edd6c
+  - card_d175ba0be8
+  - card_e1d69d4a1a
+  rule: carbon|climate
+- query: learn a foreign language vocabulary
+  relevant:
+  - card_2038724b6a
+  - card_704d24c66a
+  - card_77787b5cdc
+  rule: language learning|kanji|learn (spanish|japanese|french)|vocabulary
+- query: play chess online against friends or bots
+  relevant:
+  - card_27cc011c80
+  - card_4915da5ce8
+  - card_7401075786
+  rule: chess
+- query: clean up my email inbox automatically
+  relevant:
+  - card_082ac7ba51
+  - card_1f89037e49
+  - card_250b2dc99e
+  - card_30ad56cefc
+  - card_3cc0cea4a5
+  - card_418f38d7e5
+  - card_43f5714bb9
+  - card_48a739eb40
+  - card_508dee5abb
+  - card_5396d2f5c7
+  - card_601567eebc
+  - card_69d02ad105
+  - card_72ebcc58d2
+  - card_7eb2f4bd3b
+  - card_907440ff64
+  - card_970c00050b
+  - card_ab9764a382
+  - card_b5c3b2e331
+  - card_bb01f5401f
+  - card_c1dc7dafdc
+  - card_d2854d9d73
+  - card_dbcc1c9cd6
+  - card_e294c2fbc5
+  - card_e36fbe55b3
+  rule: inbox|email
+- query: book meetings, calendly alternative
+  relevant:
+  - card_24238fe053
+  - card_44f31372fd
+  - card_5090e5d912
+  - card_607f0842c7
+  - card_62876627d4
+  - card_7cb2d0ad18
+  - card_997a308159
+  - card_afad45c70f
+  - card_b595e45418
+  - card_b863495419
+  - card_e36fbe55b3
+  - card_e5ff44ca01
+  - card_f3f4eb704c
+  - card_f882732169
+  rule: calendly|calendar|schedul
+- query: open source product analytics and observability
+  relevant:
+  - card_0ca63288f4
+  - card_0fed90a519
+  - card_17581cb8b4
+  - card_1d0e6eb253
+  - card_2ca1f5ef0b
+  - card_42ec594e66
+  - card_46251c7fa1
+  - card_4e040d41ab
+  - card_51b8e94fae
+  - card_54c249210a
+  - card_5a8d2ce4e1
+  - card_5aa1d47b47
+  - card_5ff1903d5a
+  - card_6f6ba186c7
+  - card_70aec9add9
+  - card_72db58cedb
+  - card_807c342f36
+  - card_8583a56291
+  - card_8df1569555
+  - card_8f085c4ed4
+  - card_900ffd225c
+  - card_95683fcbe4
+  - card_975f742df1
+  - card_9dbe8548f1
+  - card_9f60432eb0
+  - card_acfaaa8f9e
+  - card_b0667901f2
+  - card_b59b215531
+  - card_bf4c9f4667
+  - card_d70030c6e5
+  - card_dc118c3149
+  - card_e02d2f6af4
+  - card_e283b6b8b1
+  - card_eaa2a33bc3
+  - card_fbadfdbe3b
+  rule: observab|analytics|posthog|signoz
+- query: AI tutor for students
+  relevant:
+  - card_0191c52ba8
+  - card_0546277f95
+  - card_08a7fe5e9b
+  - card_11920e1db1
+  - card_1398213078
+  - card_19c127d92e
+  - card_21ea72b750
+  - card_27ae086dbb
+  - card_4026fbba20
+  - card_71573b47c9
+  - card_76262d2133
+  - card_7b98ab9f0a
+  - card_7eeaeca635
+  - card_8670d7809e
+  - card_879c2c6f5f
+  - card_97d7e30ff9
+  - card_ac669afbd4
+  - card_af34cf09d6
+  - card_d31c0dedbe
+  - card_d3db029a0d
+  - card_d606acebea
+  - card_d6be12a8c9
+  - card_db32adb67b
+  - card_df86004de8
+  - card_f5cfad06ed
+  - card_f5f56e966a
+  rule: tutor|student|homework
+- query: workout and fitness tracking
+  relevant:
+  - card_025df01fe3
+  - card_2f2a14f63a
+  - card_33eb1fbd3f
+  - card_3e14a281ce
+  - card_3f449ebed4
+  - card_591ddbc0c9
+  - card_85e389b42c
+  - card_8ab0b6eeca
+  - card_a714351e47
+  - card_c7753b97ce
+  - card_ccde4fb526
+  - card_dcd0fa7f4d
+  - card_fda4b685eb
+  rule: fitness|workout|gym|boxing
+- query: open source CRM for small business
+  relevant:
+  - card_48a739eb40
+  - card_5396d2f5c7
+  - card_8a1c5b0ca9
+  - card_addf01d0f8
+  - card_c43c0fe05d
+  - card_d79102c5d1
+  - card_d94a2210d2
+  - card_dc1b96251b
+  rule: \bcrm\b
+- query: crawl and scrape websites for LLMs
+  relevant:
+  - card_1f52354c04
+  - card_4153169c05
+  - card_48a7e28fc3
+  - card_6ab04233b6
+  - card_80a81baf88
+  - card_8d99f0afa3
+  - card_9313730e72
+  - card_948b1ab68a
+  - card_a448ad0b1b
+  - card_d5d9664eff
+  - card_f818b2b36c
+  - card_f9e0239ba3
+  rule: crawl|scrap
+- query: whiteboard or diagram drawing tool
+  relevant:
+  - card_06d5d92f0c
+  - card_09a64e0d9b
+  - card_1d9ba1de3e
+  - card_2b3b2efec6
+  - card_4bf4434bad
+  - card_7407f89d64
+  - card_86fe963301
+  - card_b4e48fbfcb
+  - card_c21c912332
+  rule: diagram|whiteboard|excalidraw
+- query: speech to text transcription offline
+  relevant:
+  - card_07e1e0ac54
+  - card_184b1d6400
+  - card_1aa9890530
+  - card_1c0353ff4c
+  - card_1eb6165a36
+  - card_20934d88b2
+  - card_2cebf51fbd
+  - card_2edd01e947
+  - card_306e2be00c
+  - card_312bfcb460
+  - card_3bd7e5e64a
+  - card_4567a2b1cd
+  - card_46d2e6d01a
+  - card_5239fe24aa
+  - card_54b070ad3b
+  - card_5a8d2ce4e1
+  - card_5e41156c57
+  - card_671b7c297e
+  - card_6ec6a8ecf4
+  - card_84a52344a5
+  - card_87d6cc32a8
+  - card_95880dad74
+  - card_9ab03f863b
+  - card_a0a1de3e58
+  - card_a781c3b0fa
+  - card_af1fbb3410
+  - card_b595e45418
+  - card_bed57e97f7
+  - card_c2a9389161
+  - card_c47a485708
+  - card_c5ac39bcac
+  - card_de7b1e7579
+  - card_e533c8ae07
+  - card_ed124b7ec9
+  - card_f2bbeeefed
+  - card_f66fa349ba
+  - card_f8340c43ca
+  - card_ff163cb70e
+  rule: speech|transcri|voice|whisper
+- query: AI code review bot for pull requests
+  relevant:
+  - card_250b2dc99e
+  - card_5736ef5f8b
+  - card_83a2d6b22d
+  - card_d16f3456eb
+  - card_ee21501bfa
+  rule: code review|code reviewer|pull request

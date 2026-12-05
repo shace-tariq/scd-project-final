@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ideadb"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["sqlalchemy>=2.0,<2.1", "alembic>=1.14,<2", "psycopg[binary]>=3.2,<4", "pgvector>=0.3,<0.4"]
+
+[tool.setuptools.packages.find]
+include = ["ideadb*"]
+
+[tool.setuptools.package-data]
+ideadb = ["alembic.ini", "migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]

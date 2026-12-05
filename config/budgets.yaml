@@ -1,0 +1,22 @@
+# Per-run caps enforced by the orchestrator (M3) and tool layer (M5). Over budget -> stop and ask the user.
+validate:
+  max_cost_usd: 0.03
+  max_tokens: 40000
+  max_steps: 80
+  max_pages: 20
+discover:
+  max_cost_usd: 0.10
+  max_tokens: 150000
+  max_steps: 400
+  max_pages: 40
+estimates:            # used to ask before an expensive step
+  score_call_usd: 0.0008
+  deep_search_usd: 0.04     # more than a validate budget: always asks first
+  deep_search_pages: 12
+retries: 1
+timeouts_s:
+  scorer: 120
+  verdict: 10
+  search: 60
+  discover: 240
+min_relevant_evidence: 3   # fewer relevant cards -> offer a deep search (scouts on demand)
