@@ -142,10 +142,11 @@ class RecordedLLM:
 
     def complete(self, system: str, user: str, *, max_tokens: int = 600, temperature: float = 0.0) -> tuple[str, Usage]:
         self.calls += 1
+        reply: str | None
         if self.queue:
             reply = self.queue.pop(0)
         else:
-            reply = self.replies.get(self.key(system, user), self.default)  # type: ignore[arg-type]
+            reply = self.replies.get(self.key(system, user), self.default)
         if reply is None:
             raise LLMUnavailable("no recorded reply")
         if reply == "__TIMEOUT__":
