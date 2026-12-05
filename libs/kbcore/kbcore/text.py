@@ -6,12 +6,20 @@ import hashlib
 import logging
 import os
 import re
+import threading
+from collections import OrderedDict
 from collections.abc import Sequence
 from typing import Protocol
 
 import numpy as np
 
 log = logging.getLogger("kbcore")
+
+# One ONNX inference at a time per process. Each call already uses EMBED_THREADS threads; letting the
+# 4 scorers' concurrent searches run their own inferences side by side puts 8+ threads on a 1.5 CPU limit,
+# the pod is CPU-throttled and every search slows down together (the 30-60s KB timeouts).
+INFER_LOCK = threading.Lock()
+_MODEL_LOCK = threading.Lock()
 
 EMBED_DIM = 384
 _WORD = re.compile(r"[a-z0-9][a-z0-9+#.\-]*", re.IGNORECASE)
@@ -106,17 +114,35 @@ class FastEmbedder:
             model_name=model, cache_dir=os.environ.get("FASTEMBED_CACHE"), threads=_onnx_threads()
         )
         self.name = model
+        self._cache: OrderedDict[str, np.ndarray] = (
+            OrderedDict()
+        )  # query embeddings (the same idea is embedded by every scorer)
 
     def embed(self, texts: Sequence[str]) -> np.ndarray:
-        vecs = np.array(list(self.model.embed(list(texts), batch_size=64)), dtype=np.float32)
+        hit = self._cache.get(texts[0]) if len(texts) == 1 else None
+        if hit is not None:
+            return hit[None, :].copy()
+        with INFER_LOCK:
+            vecs = np.array(list(self.model.embed(list(texts), batch_size=64)), dtype=np.float32)
         norms = np.linalg.norm(vecs, axis=1, keepdims=True)
-        return vecs / np.where(norms == 0, 1, norms)
+        vecs = vecs / np.where(norms == 0, 1, norms)
+        if len(texts) == 1:
+            with _MODEL_LOCK:
+                self._cache[texts[0]] = vecs[0]
+                while len(self._cache) > 512:
+                    self._cache.popitem(last=False)
+        return vecs
 
 
 _embedder: Embedder | None = None
 
 
 def get_embedder() -> Embedder:
+    with _MODEL_LOCK:
+        return _get_embedder()
+
+
+def _get_embedder() -> Embedder:
     global _embedder
     if _embedder is None:
         kind = os.environ.get("EMBEDDER", "fastembed")
@@ -166,13 +192,19 @@ class CrossEncoderReranker:
         self.name = model
 
     def scores(self, query: str, docs: Sequence[str]) -> list[float]:
-        return [float(s) for s in self.model.rerank(query, list(docs))]
+        with INFER_LOCK:
+            return [float(s) for s in self.model.rerank(query, list(docs))]
 
 
 _reranker: Reranker | None = None
 
 
 def get_reranker() -> Reranker:
+    with _MODEL_LOCK:
+        return _get_reranker()
+
+
+def _get_reranker() -> Reranker:
     global _reranker
     if _reranker is None:
         if os.environ.get("RERANKER", "cross-encoder") == "cross-encoder":

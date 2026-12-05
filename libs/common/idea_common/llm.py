@@ -99,7 +99,15 @@ class OpenAICompatible:
         url = self.base_url + ("/chat/completions" if self.base_url.endswith("/v1") else "/v1/chat/completions")
         started = time.perf_counter()
         try:
-            r = httpx.post(url, json=body, headers=headers, timeout=self.timeout_s)
+            for attempt in range(3):  # parallel scorers hit the provider's rate limit: wait and retry on 429
+                r = httpx.post(url, json=body, headers=headers, timeout=self.timeout_s)
+                if r.status_code != 429 or attempt == 2:
+                    break
+                try:
+                    wait = float(r.headers.get("retry-after", "0"))
+                except ValueError:
+                    wait = 0.0
+                time.sleep(min(max(wait, 2.0 * (attempt + 1)), 10.0))
             r.raise_for_status()
         except httpx.HTTPError as exc:
             raise LLMUnavailable(f"{self.name}: {exc}") from exc
