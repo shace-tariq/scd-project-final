@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
+import httpx
 from fastapi import HTTPException
 
 from idea_common.schemas import Dimension
@@ -17,7 +18,13 @@ class HttpDeps:
     """Calls M6 (kb), M7 (analyst) and M10 (scorer) over HTTP with timeouts and retries."""
 
     def __init__(self) -> None:
-        self.kb = ServiceClient(os.environ.get("KB_URL", "http://kb:8000"), timeout_s=30)
+        # One attempt with a long timeout: a timed-out KB search keeps running inside kb, so retrying it only
+        # queues more work behind it (3 x 30s retries used to turn one slow search into a 500 for the scorer).
+        self.kb = ServiceClient(
+            os.environ.get("KB_URL", "http://kb:8000"),
+            timeout_s=float(os.environ.get("KB_TIMEOUT_S", "60")),
+            retries=0,
+        )
         self.analyst = ServiceClient(os.environ.get("ANALYST_URL", "http://analyst:8000"), timeout_s=30)
         self.scorer = ServiceClient(
             os.environ.get("SCORER_URL", "http://scorer:8000"),
@@ -78,7 +85,17 @@ def run_scorer(name: str, req: ScorerRequest) -> ScorerResult:
     fn = REGISTRY.get(name)
     if fn is None:
         raise HTTPException(404, f"unknown scorer {name}")
-    return fn(req, deps, settings)
+    try:
+        return fn(req, deps, settings)
+    except httpx.HTTPStatusError as exc:  # say which dependency failed instead of a bare 500
+        detail = exc.response.text[:300] if exc.response is not None else ""
+        raise HTTPException(
+            502, f"{name} scorer: {exc.request.url.path} returned {exc.response.status_code}: {detail}"
+        ) from exc
+    except httpx.TimeoutException as exc:
+        raise HTTPException(504, f"{name} scorer: {exc.request.url} timed out") from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(502, f"{name} scorer: {type(exc).__name__}: {exc}") from exc
 
 
 @app.post("/gate-facts")
