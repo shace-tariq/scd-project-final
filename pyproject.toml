@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-pythonpath = ["libs/common", "services/verdict"]
+pythonpath = ["libs/common", "services/verdict", "services/tools", "services/scouts"]
 testpaths = ["services"]
 addopts = "-q"
 
@@ -9,9 +9,10 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "UP047"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["idea_common", "verdict_engine"]
+known-first-party = ["idea_common", "verdict_engine", "tools_layer", "scouts"]
 
 [tool.mypy]
 python_version = "3.12"

@@ -61,6 +61,8 @@ class IdeaCard(BaseModel):
     published_at: date | None = None
     fetched_at: date
     text: str
+    kind: Literal["product", "repo", "complaint", "article"] = "product"
+    score: int = 0  # upvotes / stars / reactions on the source platform
 
 
 class StudentProfile(BaseModel):
