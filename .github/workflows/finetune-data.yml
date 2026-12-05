@@ -1,0 +1,41 @@
+name: finetune-data
+# Builds the M10 fine-tuning drafts with real embeddings and a hosted teacher model, then commits them to
+# the data-finetune branch. Needs the repository secret GROQ_API_KEY (Settings > Secrets > Actions).
+on:
+  workflow_dispatch:
+    inputs:
+      ideas: { description: "number of study ideas (x6 examples)", default: "64" }
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-bge-small-minilm-v1
+      - name: Build drafts
+        env:
+          LLM_BASE_URL: https://api.groq.com/openai/v1
+          LLM_MODEL: llama-3.3-70b-versatile
+          LLM_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TEACHER_PAUSE_S: "2.5"
+        run: |
+          export FASTEMBED_CACHE=$HOME/.cache/fastembed
+          export PYTHONPATH=$(python -c "import tomllib;print(':'.join(tomllib.load(open('pyproject.toml','rb'))['tool']['pytest']['ini_options']['pythonpath']))")
+          python -m finetune.build_dataset --ideas ${{ inputs.ideas }}
+          python -m finetune.split
+      - name: Commit to data-finetune
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B data-finetune
+          git add data/finetune/drafts.jsonl data/finetune/split.json
+          git commit -m "data: fine-tuning drafts ($(wc -l < data/finetune/drafts.jsonl) examples)"
+          git push -f origin data-finetune

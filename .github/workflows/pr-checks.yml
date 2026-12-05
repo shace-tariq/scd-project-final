@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [gateway, orchestrator, scouts, tools, kb, analyst, ideation, validators, scorer, verdict, critic, agentops, ingestion, evaluation, ui]
+        image: [gateway, orchestrator, scouts, tools, kb, analyst, ideation, validators, scorer, verdict, critic, agentops, model-server, ingestion, evaluation, ui]
     steps:
       - uses: actions/checkout@v4
       - name: Build image
