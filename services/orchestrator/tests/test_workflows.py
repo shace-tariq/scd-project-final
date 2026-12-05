@@ -194,6 +194,20 @@ def test_declined_deep_search_continues_without_it() -> None:
     assert deps.deep == 0 and r.state == State.DONE
 
 
+def test_failed_deep_search_falls_back_to_existing_evidence() -> None:
+    deps = FakeDeps(relevant=1)
+
+    def broken(idea: str) -> dict:
+        raise RuntimeError("scouts down")
+
+    deps.deep_search = broken  # type: ignore[method-assign]
+    o, r = run_validate(deps)
+    o.approve(r, True)
+    o.drive(r)
+    assert r.state == State.DONE
+    assert any(e["type"] == "fallback" and "deep search failed" in e["message"] for e in r.events)
+
+
 def test_scorers_run_in_parallel_with_timeout_and_retry() -> None:
     deps = FakeDeps(slow={"demand", "competition", "feasibility", "risk"}, flaky={"risk"})
     started = time.time()
