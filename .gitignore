@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+
+# Node
+node_modules/
+
+# Secrets: never commit these
+.env
+*.pem
+kubeconfig*
+
+# Large artifacts (use release assets or a registry)
+models/
+*.gguf
+*.safetensors
+*.bin
+
+# Local data
+data/raw/
+traces/
