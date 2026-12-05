@@ -1,0 +1,39 @@
+# M1 web UI (static files on nginx-unprivileged). API_URL empty = same origin through the Ingress.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ui
+  namespace: idea-validator
+  labels: { app: ui, part-of: idea-validator, module: M1 }
+spec:
+  replicas: 1
+  strategy: { type: RollingUpdate, rollingUpdate: { maxUnavailable: 0, maxSurge: 1 } }
+  selector:
+    matchLabels: { app: ui }
+  template:
+    metadata:
+      labels: { app: ui, part-of: idea-validator, module: M1 }
+    spec:
+      automountServiceAccountToken: false
+      securityContext: { runAsNonRoot: true, runAsUser: 101, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: ui
+          image: REGISTRY/ui:TAG
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: API_URL, value: "" }
+          readinessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 20 }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 200m, memory: 64Mi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ui
+  namespace: idea-validator
+spec:
+  selector: { app: ui }
+  ports: [{ name: http, port: 8080, targetPort: http }]

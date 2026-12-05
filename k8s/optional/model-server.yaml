@@ -1,0 +1,53 @@
+# M10 fine-tuned scoring model (optional: needs ~1.5 GiB RAM). llama.cpp serves the GGUF baked into
+# scd-model-llama; model_api (same pod) adds /score, /ready and schema checks with one retry.
+# Enable:  kubectl apply -f k8s/optional/model-server.yaml   (after setting the image tags below)
+#          kubectl -n idea-validator set env deploy/scorer MODEL_URL=http://model-server:8000/v1 MODEL_NAME=scorer-lora
+# Disable: kubectl -n idea-validator set env deploy/scorer MODEL_URL-   (scorer falls back to the hosted model)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-server
+  namespace: idea-validator
+  labels: { app: model-server, part-of: idea-validator, module: M10 }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: model-server }
+  template:
+    metadata:
+      labels: { app: model-server, part-of: idea-validator, module: M10 }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000" }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: llama
+          image: docker.io/shacetariqqureshi/scd-model-llama:v1
+          ports: [{ name: llama, containerPort: 8080 }]
+          startupProbe: { httpGet: { path: /health, port: llama }, periodSeconds: 5, failureThreshold: 60 }
+          livenessProbe: { httpGet: { path: /health, port: llama }, periodSeconds: 20 }
+          resources:   # estimate for q4_k_m 1.5B with -c 4096; replace with `kubectl top pod` numbers
+            requests: { cpu: 500m, memory: 1280Mi }
+            limits: { cpu: "2", memory: 1792Mi }
+          securityContext: { allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }
+        - name: api
+          image: docker.io/shacetariqqureshi/scd-model-server:latest
+          ports: [{ name: http, containerPort: 8000 }]
+          env:
+            - { name: LLAMA_URL, value: "http://localhost:8080" }
+            - { name: MODEL_NAME, value: scorer-lora }
+          readinessProbe: { httpGet: { path: /ready, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 20 }
+          resources:
+            requests: { cpu: 20m, memory: 96Mi }
+            limits: { cpu: 300m, memory: 192Mi }
+          securityContext: { runAsNonRoot: true, runAsUser: 10001, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-server
+  namespace: idea-validator
+spec:
+  selector: { app: model-server }
+  ports: [{ name: http, port: 8000, targetPort: http }]

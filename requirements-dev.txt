@@ -1,6 +1,7 @@
 -r services/verdict/requirements.txt
 -r services/tools/requirements.txt
 -r services/kb/requirements.txt
+-r services/gateway/requirements.txt
 scikit-learn==1.6.0
 -e libs/common
 -e libs/db
