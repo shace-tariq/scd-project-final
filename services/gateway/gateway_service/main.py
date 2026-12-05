@@ -46,7 +46,7 @@ FINAL = ("DONE", "FAILED", "CANCELLED")
 
 
 def _engine() -> Engine:
-    url = os.environ.get("DATABASE_URL", "sqlite:///./gateway-dev.db")
+    url = os.environ.get("DATABASE_URL", "sqlite:////tmp/gateway-dev.db")
     if url.startswith("sqlite"):
         eng = create_engine(url, connect_args={"check_same_thread": False})
         from ideadb.models import metadata
@@ -276,8 +276,8 @@ class ProfileIn(BaseModel):
     hours_per_week: float = Field(default=10, ge=1, le=80)
     weeks_available: float = Field(default=12, ge=1, le=52)
     team_size: int = Field(default=1, ge=1, le=6)
-    compute: str = Field(default="laptop", pattern="^(laptop|colab|gpu)$")
-    goal: str = Field(default="portfolio", pattern="^(learning|portfolio|startup|research)$")
+    compute: str = Field(default="laptop", pattern="^(laptop|free_gpu|paid)$")
+    goal: str = Field(default="portfolio", pattern="^(startup|portfolio|course_project)$")
     interests: list[str] = Field(default_factory=list, max_length=20)
 
 
