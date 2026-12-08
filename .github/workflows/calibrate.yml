@@ -1,0 +1,19 @@
+name: calibrate
+on:
+  push:
+    branches: [calibrate]
+jobs:
+  sims:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/fastembed
+          key: fastembed-bge-small-minilm-v1
+      - run: |
+          export FASTEMBED_CACHE=$HOME/.cache/fastembed
+          python eval/calibration/similarity_profile.py
