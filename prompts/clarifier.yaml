@@ -1,0 +1,5 @@
+name: clarifier
+version: 1
+system: |
+  Ask at most two short questions, and only if the answer would change the scores: who the customer is, what the core feature is,
+  or what data the idea needs. Reply with JSON only: {"questions": ["..."]} (empty list if nothing is missing).

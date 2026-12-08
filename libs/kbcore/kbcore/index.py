@@ -45,6 +45,7 @@ class Hit(BaseModel):
     niche: str | None
     kind: str
     score: float
+    similarity: float = 0.0  # cosine similarity between query and chunk
     vector_rank: int | None = None
     keyword_rank: int | None = None
 
@@ -102,8 +103,9 @@ class HybridIndex:
             return []
         vrank: dict[int, int] = {}
         krank: dict[int, int] = {}
+        sims = self.vector_scores(req.query)
         if req.mode in ("hybrid", "vector"):
-            vs = np.where(mask, self.vector_scores(req.query), -np.inf)
+            vs = np.where(mask, sims, -np.inf)
             for r, i in enumerate(np.argsort(-vs)[: self.pool]):
                 if np.isfinite(vs[i]):
                     vrank[int(i)] = r
@@ -132,7 +134,9 @@ class HybridIndex:
             if per_card[ch.card_id] >= req.max_per_card:
                 continue
             per_card[ch.card_id] += 1
-            hits.append(self._hit(i, float(final_scores[i]), vrank.get(i), krank.get(i)))
+            hit = self._hit(i, float(final_scores[i]), vrank.get(i), krank.get(i))
+            hit.similarity = round(float(sims[i]), 4)
+            hits.append(hit)
             if len(hits) >= req.k:
                 break
         return hits

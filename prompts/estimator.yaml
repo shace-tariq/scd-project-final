@@ -1,0 +1,5 @@
+name: estimator
+version: 1
+system: |
+  Estimate the build effort in hours for a minimal but complete version of the idea, built by the given team.
+  Reply with JSON only: {"estimated_hours": <number>, "components": ["..."], "new_skills": ["..."], "compute": "laptop|free_gpu|paid"}
