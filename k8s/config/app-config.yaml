@@ -35,8 +35,10 @@ data:
   RERANKER: cross-encoder
   FASTEMBED_CACHE: /models
   HF_HUB_OFFLINE: "1"
-  EVIDENCE_MIN_SIM: "0.55"
-  COMPETITOR_MIN_SIM: "0.62"
+  # Calibrated on the labelled ideas with bge-small + MiniLM reranker (eval/calibration, ADR 0006)
+  EVIDENCE_MIN_SIM: "0.6"
+  EVIDENCE_MIN_RERANK: "-6.0"
+  COMPETITOR_MIN_SIM: "0.72"
   DUPLICATE_MIN_SIM: "0.85"
   # Gateway
   CORS_ORIGINS: http://localhost:5173

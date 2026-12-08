@@ -22,6 +22,7 @@ from enum import StrEnum
 from typing import Any, Protocol
 
 from idea_common.registry import rubric_set_version
+from idea_common.relevance import is_relevant
 from idea_common.tracing import Budget, BudgetExceeded, Tracer
 
 SCORERS = ("demand", "competition", "feasibility", "risk")
@@ -106,7 +107,7 @@ class Config:
     retries: int = 1
     timeouts_s: dict[str, float] = field(default_factory=lambda: {"scorer": 120})
     min_relevant_evidence: int = 3
-    min_sim: float = 0.55
+    min_sim: float = 0.6
     cache_ttl_s: int = 86400
 
 
@@ -404,7 +405,7 @@ class Orchestrator:
             self.cfg.timeouts_s.get("search", 30),
             input=run.idea[:200],
         )
-        relevant = [h for h in hits if h.get("similarity", 0) >= self.cfg.min_sim]
+        relevant = [h for h in hits if is_relevant(h, self.cfg.min_sim)]
         run.data["preview_evidence"] = relevant[:5]
         run.emit("tool_call", "evidence", f"knowledge base: {len(relevant)} relevant cards", tool="kb/search")
         if len(relevant) < self.cfg.min_relevant_evidence and run.approval_decision is None:
