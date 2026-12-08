@@ -1,0 +1,26 @@
+{
+  "embedder": "hash-384",
+  "reranker": "overlap",
+  "queries": 22,
+  "cards": 2234,
+  "keyword": {
+    "hit@5": 0.955,
+    "recall@5": 0.627,
+    "mrr@10": 0.939
+  },
+  "vector": {
+    "hit@5": 0.773,
+    "recall@5": 0.27,
+    "mrr@10": 0.563
+  },
+  "hybrid": {
+    "hit@5": 0.955,
+    "recall@5": 0.536,
+    "mrr@10": 0.886
+  },
+  "hybrid+rerank": {
+    "hit@5": 0.955,
+    "recall@5": 0.555,
+    "mrr@10": 0.805
+  }
+}

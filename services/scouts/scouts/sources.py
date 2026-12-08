@@ -69,6 +69,7 @@ def hackernews(fetch: Fetch, limit: int = 900) -> Iterator[IdeaCard]:
     """Show HN and Launch HN posts (products) plus Ask HN posts that describe a pain (complaints)."""
     seen = 0
     before: int | None = None
+    # Products: newest Show HN / Launch HN posts. Complaints (Ask HN) are collected after, outside the limit.
     while seen < limit:
         url = "https://hn.algolia.com/api/v1/search_by_date?tags=(show_hn,launch_hn)&hitsPerPage=200&numericFilters=points>2"
         if before:
@@ -99,7 +100,7 @@ def hackernews(fetch: Fetch, limit: int = 900) -> Iterator[IdeaCard]:
             )
             seen += 1
             if seen >= limit:
-                return
+                break
         before = min(h["created_at_i"] for h in hits)
 
     for q in HN_PAIN_QUERIES:
