@@ -43,6 +43,12 @@ SERVICES: dict[str, dict[str, object]] = {
         "env": {"VERDICT_CONFIG": "/app/config/verdict.yaml"},
     },
     "critic": {"pkg": "critic_service", "libs": ["common"], "copy": ["prompts"]},
+    "model-server": {
+        "pkg": "model_api",
+        "libs": ["common"],
+        "copy": ["rubrics", "prompts", "services/scorer/scorer_service:scorer_service"],
+        "env": {"LLAMA_URL": "http://localhost:8080"},
+    },
     "agentops": {
         "pkg": "agentops_service",
         "libs": ["common"],
@@ -117,7 +123,8 @@ def render(name: str, spec: dict[str, object], job: bool = False) -> str:
         env["HF_HUB_OFFLINE"] = "1"
     lines.append(f"COPY {src}/{pkg} ./{pkg}")
     for c in copies:
-        lines.append(f"COPY {c} ./{c}")
+        src_path, _, dest = str(c).partition(":")
+        lines.append(f"COPY {src_path} ./{dest or src_path}")
     lines.append("ENV " + " ".join(f"{k}={v}" for k, v in env.items()))
     if name == "agentops":
         lines.append("RUN mkdir -p /data/traces && chown 10001 /data/traces")

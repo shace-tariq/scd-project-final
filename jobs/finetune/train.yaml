@@ -1,0 +1,23 @@
+# Training settings for the M10 scoring model (recorded here, Guide 6.2). Change -> new adapter version.
+version: scorer-lora@v1
+base_model: unsloth/Qwen2.5-1.5B-Instruct-bnb-4bit   # 1.5B, Apache-2.0; 4-bit base for QLoRA
+max_seq_length: 2048
+lora:
+  r: 16
+  alpha: 16
+  dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+train:
+  epochs: 3
+  learning_rate: 2.0e-4
+  per_device_batch_size: 2
+  gradient_accumulation_steps: 4     # effective batch 8
+  warmup_ratio: 0.05
+  lr_scheduler: cosine
+  weight_decay: 0.01
+  validation_share: 0.1              # of train IDEAS, to watch validation loss
+  seed: 3407
+  train_on_responses_only: true
+export:
+  gguf_quantization: q4_k_m          # runs on CPU in the model-server pod
+  served_name: scorer-lora
