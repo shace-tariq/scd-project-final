@@ -428,9 +428,14 @@ class Orchestrator:
         self._goto(run, State.SCORING, f"{len(relevant)} relevant cards")
 
     def _s_deep_search(self, run: Run) -> None:
-        out = self._call(
-            run, "scouts", "scouts/on-demand", lambda: self.deps.deep_search(run.idea), 180, input=run.idea[:200]
-        )
+        try:
+            out = self._call(
+                run, "scouts", "scouts/on-demand", lambda: self.deps.deep_search(run.idea), 180, input=run.idea[:200]
+            )
+        except Exception as exc:  # deep search is a bonus: score with the evidence we already have
+            run.emit("fallback", "scouts", f"deep search failed, scoring with existing evidence: {exc}"[:300])
+            self._goto(run, State.SCORING, "deep search failed")
+            return
         run.budget.add(
             cost=self.cfg.estimates["deep_search_usd"],
             pages=int(out.get("pages", self.cfg.estimates["deep_search_pages"])),

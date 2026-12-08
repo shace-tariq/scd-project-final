@@ -32,6 +32,11 @@ describe("VerdictCard", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
+  it("links evidence given as a map from the orchestrator", () => {
+    render(<VerdictCard verdict={goVerdict} evidence={{ "card_1#c0": { url: "https://github.com/x/y", quote: "q" } }} />);
+    expect(screen.getByRole("link", { name: "card_1#c0" })).toHaveAttribute("href", "https://github.com/x/y");
+  });
+
   it("shows a cached pill on cache hits", () => {
     render(<VerdictCard verdict={goVerdict} cacheHit />);
     expect(screen.getByText("cached")).toBeInTheDocument();

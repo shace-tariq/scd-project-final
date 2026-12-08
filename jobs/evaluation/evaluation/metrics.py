@@ -61,7 +61,8 @@ def behaviour_checks(result: dict[str, Any], events: list[dict[str, Any]], budge
     v = result["verdict"]
     usable = [s for s in v.get("scores", []) if s.get("score") is not None]
     cited = all(s.get("evidence_ids") for s in usable) if usable else v["verdict"] == "INSUFFICIENT_EVIDENCE"
-    known = {e.get("evidence_id") for e in result.get("evidence", [])}
+    ev = result.get("evidence") or {}
+    known = set(ev) if isinstance(ev, dict) else {e.get("evidence_id") for e in ev}
     real_ids = all(i in known for s in usable for i in s.get("evidence_ids", [])) if known else cited
     spent = float((result.get("budget") or {}).get("cost_usd", 0.0))
     return {
