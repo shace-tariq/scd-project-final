@@ -1,0 +1,21 @@
+# Single entry point: /api -> gateway (M1), everything else -> UI. Only these two take traffic from outside.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: idea-validator
+  namespace: idea-validator
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"        # live run events (SSE)
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-body-size: 1m
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend: { service: { name: gateway, port: { number: 8000 } } }
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: ui, port: { number: 8080 } } }

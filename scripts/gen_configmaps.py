@@ -10,7 +10,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGETS = {"verdict-config": ("config/verdict.yaml", "verdict.yaml", "k8s/verdict-configmap.yaml")}
+TARGETS = {
+    "verdict-config": ("config/verdict.yaml", "verdict.yaml", "k8s/config/verdict-configmap.yaml"),
+    "budgets-config": ("config/budgets.yaml", "budgets.yaml", "k8s/config/budgets-configmap.yaml"),
+    "tools-config": ("config/tools.yaml", "tools.yaml", "k8s/config/tools-configmap.yaml"),
+}
 
 
 def render(name: str, src: str, key: str) -> str:
