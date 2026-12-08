@@ -36,7 +36,7 @@ def test_local_model_used_when_valid() -> None:
     s = Scorer(local=RecordedLLM(default=good(), name="scorer-lora@v1"))
     out = s.score(req())
     assert out.backend == "local" and out.score.score == 3.5 and out.score.model == "scorer-lora@v1"
-    assert out.score.rubric_version == "demand_pain@v1"
+    assert out.score.rubric_version == "demand_pain@v2"
 
 
 def test_invalid_json_retries_once_then_falls_back_to_hosted() -> None:

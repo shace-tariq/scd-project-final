@@ -5,7 +5,8 @@
 set -euo pipefail
 BASE="${BASE_URL:-http://127.0.0.1}"
 NS=idea-validator
-py() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
+PY=$(command -v python || command -v python3)
+py() { "$PY" -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 
 echo "== module health"
 for s in gateway orchestrator scouts tools kb analyst ideation validators scorer verdict critic agentops; do
