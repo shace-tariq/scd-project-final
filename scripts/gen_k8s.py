@@ -62,8 +62,8 @@ APPS: dict[str, dict[str, Any]] = {
         "config": ("tools-config", "/app/config/tools.yaml", "tools.yaml"),
         "note": "The only pod with internet egress (NetworkPolicy allow-tools-internet).",
     },
-    "kb": {"module": "M6", "replicas": 1, "res": EMBED, "env": [DB_URL], "slow": True},
-    "analyst": {"module": "M7", "replicas": 1, "res": EMBED, "env": [DB_URL], "slow": True},
+    "kb": {"module": "M6", "replicas": 1, "res": EMBED, "env": [DB_URL], "slow": True, "rw_root": True},
+    "analyst": {"module": "M7", "replicas": 1, "res": EMBED, "env": [DB_URL], "slow": True, "rw_root": True},
     "ideation": {"module": "M8", "replicas": 1, "res": SMALL},
     "validators": {"module": "M9", "replicas": 1, "res": SMALL},
     "scorer": {"module": "M10", "replicas": 1, "res": SMALL},
@@ -134,7 +134,8 @@ def deployment(name: str, spec: dict[str, Any]) -> list[dict[str, Any]]:
         "resources": spec["res"],
         "securityContext": {
             "allowPrivilegeEscalation": False,
-            "readOnlyRootFilesystem": True,
+            # The embedding library may write lock files next to the baked models, so those pods keep a writable root.
+            "readOnlyRootFilesystem": not spec.get("rw_root"),
             "capabilities": {"drop": ["ALL"]},
         },
     }
