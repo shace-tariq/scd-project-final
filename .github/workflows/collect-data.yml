@@ -7,7 +7,6 @@ on:
     - cron: "0 3 * * 1"
   push:
     branches: [data-collect]
-    paths: [".github/workflows/collect-data.yml", "services/scouts/**", "services/tools/**"]
 
 permissions:
   contents: write
