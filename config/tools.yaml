@@ -1,0 +1,18 @@
+# M5 Tool Layer: the single controlled exit to the internet.
+user_agent: "IdeaValidatorScout/0.1 (CS4032 student project; contact via repository issues)"
+cache_ttl_s: 21600            # 6 h
+max_body_bytes: 2000000
+timeout_s: 20
+max_retries: 3
+# Per-domain allow-list with a request rate (requests per second).
+domains:
+  hn.algolia.com:            { rate: 2.0 }
+  hacker-news.firebaseio.com: { rate: 5.0 }
+  api.github.com:            { rate: 0.5 }
+  www.reddit.com:            { rate: 0.5 }
+  oauth.reddit.com:          { rate: 0.5 }
+  lobste.rs:                 { rate: 0.5 }
+  api.producthunt.com:       { rate: 0.5 }
+  dev.to:                    { rate: 1.0 }
+# Domains whose robots.txt does not apply because they are documented public APIs.
+api_domains: [dev.to, hn.algolia.com, hacker-news.firebaseio.com, api.github.com, oauth.reddit.com, api.producthunt.com]

@@ -1,0 +1,15 @@
+.git
+.github
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/node_modules
+.venv
+.env
+docs
+eval/results
+models
+*.gguf
+*.safetensors
+**/dist

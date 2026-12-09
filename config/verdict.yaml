@@ -1,0 +1,41 @@
+# Verdict Engine (M11) rules. Mounted into the verdict pod from a ConfigMap.
+# Change a value -> bump config_version and re-run the evaluation harness (Guide Section 10).
+config_version: w1
+engine_version: m11@v1
+
+thresholds:
+  T_go: 70
+  T_no: 50
+  floor: 1.5          # applies to the first five dimensions
+
+confidence:
+  min_confidence: 0.5
+  dimension_weight: 0.7
+  source_weight: 0.3
+  sources_for_full_credit: 5
+
+gates:
+  evidence:
+    min_sources: 3
+    min_platforms: 2
+  duplicate:
+    min_differentiation_to_override: 3
+
+challenge:
+  score_penalty_per_objection: 0.5
+  max_score_penalty: 1.0
+  confidence_penalty_per_objection: 0.1
+
+sensitivity:
+  weight_shift: 0.20      # each weight +/- 20 percent, difference shared in proportion
+  score_shift: 1.0        # least confident score +/- 1 point
+
+whatif:
+  step: 0.5               # search raises in half-point steps
+  max_suggestions: 3
+
+# Weights per goal. Each row must add to 100 (checked at load time).
+weights:
+  startup:        { demand_pain: 25, competition: 20, differentiation: 20, feasibility: 15, risk: 15, learning: 5 }
+  portfolio:      { demand_pain: 15, competition: 15, differentiation: 15, feasibility: 25, risk: 10, learning: 20 }
+  course_project: { demand_pain: 10, competition: 10, differentiation: 15, feasibility: 35, risk: 10, learning: 20 }
