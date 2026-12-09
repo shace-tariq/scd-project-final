@@ -95,6 +95,10 @@ class Scorer:
             model, system_prompt(req.dimension), build_user_prompt(req), ModelReply, max_tokens=300
         )
         allowed = {e.evidence_id for e in req.evidence}
+        by_card: dict[str, str] = {}
+        for e in req.evidence:  # models often cite the card id without its chunk suffix
+            by_card.setdefault(e.evidence_id.split("#")[0], e.evidence_id)
+        reply.evidence_ids = list(dict.fromkeys(e if e in allowed else by_card.get(e, e) for e in reply.evidence_ids))
         bad = [e for e in reply.evidence_ids if e not in allowed]
         if bad:
             self.stats["invalid"] += 1
