@@ -63,6 +63,30 @@ If the tunnel doesn't work (common on Windows), run `scripts/port_forward.sh` in
 
 Checks: `BASE_URL=http://127.0.0.1 scripts/smoke_test.sh`, `scripts/test_netpol.sh`, `TAG=dev scripts/check_eval.sh 8`.
 
+### Try it (5 minutes)
+
+1. Sign up, open **Profile**, set skills, hours per week, team size and goal, save.
+2. **Discover**: pick a niche (or leave it empty) and run. Ranked ideas appear with a verdict and a reason each.
+3. **Validate**: paste an idea, e.g. *"A GitHub Action that reads a failing CI log and posts a comment saying which
+   step failed and why"*. Watch the live agent log. If evidence is thin, you are asked to approve a deep search and
+   shown its cost.
+4. On the verdict card: open an evidence link, press **Challenge** on a claim, then **What would make this GO?** and
+   apply it to get version 2. **History** compares versions and ideas.
+5. For INSUFFICIENT EVIDENCE, validate something very niche (e.g. *"a moulting tracker for pet tarantulas"*) and decline the deep search.
+
+### Troubleshooting (Windows)
+
+| Symptom | Fix |
+| --- | --- |
+| `bash\r: No such file or directory` or `set: pipefail: invalid option` | The clone has CRLF line endings. `.gitattributes` forces LF; after pulling it, commit or stash your edits, then run `git rm --cached -r . -q && git reset --hard` to re-checkout with LF. |
+| <http://127.0.0.1> refuses to connect | `minikube tunnel` is not running or not in an admin PowerShell. Use `scripts/port_forward.sh` and <http://localhost:8080>. |
+| Port-forward drops after a while | Normal on Windows; `scripts/port_forward.sh` restarts it. Keep that window open. |
+| Validate always says INSUFFICIENT EVIDENCE | The knowledge base is empty: run `scripts/seed_kb.sh dev`. Check with `kubectl -n idea-validator logs job/ingest-snapshot`. |
+| `kb` or `analyst` pod restarting / `OOMKilled` | minikube has too little memory: `minikube stop && minikube start --memory 6144 --cpus 4 --cni=calico`. |
+| `ErrImagePull` or `ImagePullBackOff` with tag `dev` | The image is not inside minikube: re-run `scripts/build_local.sh dev` (it copies every image in with `minikube image load`). |
+| `kubectl top` / HPA shows `<unknown>` | `minikube addons enable metrics-server`, wait a minute. |
+| Scorers fail with 401 from the LLM | The Groq key Secret is missing or wrong: re-run `scripts/create_secrets.sh`, then `kubectl -n idea-validator rollout restart deploy/tools`. |
+
 ## Jenkins (CD)
 
 `.\jenkins\start-jenkins.ps1` (PowerShell) builds a Jenkins image with docker + kubectl, runs it on the minikube
@@ -85,7 +109,21 @@ Generated files: `scripts/gen_dockerfiles.py`, `scripts/gen_k8s.py`, `scripts/ge
 
 ## Documents
 
-- Decision records: `docs/decisions/`
+- Final report (draft, with screenshot placeholders): `docs/report.md`
+- Screenshot checklist with the command for each one: `docs/screenshots.md`
+- Decision records: `docs/decisions/` (0001-0008)
 - AI-usage log and contribution table: `docs/ai-usage-log.md`
-- Report outline: `docs/report-outline.md`
+- Rubrics, one per dimension with a worked example per level: `rubrics/`
+- Labelled verdict set: `eval/verdicts/labelled.yaml`; retrieval queries: `eval/retrieval/queries.yaml`
 - Fine-tuning steps: `jobs/finetune/README.md`
+
+## Reproduce the report's numbers
+
+| Number | Command |
+| --- | --- |
+| Retrieval table (§4) | `python eval/retrieval/run_eval.py` (or the `retrieval-gate` job log in Actions) |
+| Verdict confusion matrices (§3.3) | `python -m evaluation.run --out eval/results/verdicts.json` then `python -m evaluation.tune eval/results/verdicts.json --write-report docs/eval/tuning.md` |
+| Evaluation on the cluster (§6) | `TAG=dev scripts/check_eval.sh 0`, then `/evals/latest` on AgenticOps |
+| Fine-tuning comparison (§5) | last cell of `jobs/finetune/train_qlora_kaggle.ipynb` → `docs/eval/finetune-comparison.md` |
+| Requests and limits (§7) | `kubectl top pods -n idea-validator` idle and during a Validate run |
+| NetworkPolicy (§7) | `scripts/test_netpol.sh` |
