@@ -66,7 +66,7 @@ def test_no_evidence_means_abstain() -> None:
     assert out.score.abstained and out.score.score is None
 
 
-def test_model_may_abstain() -> None:
+def test_model_abstain_with_evidence_falls_back_to_feature_rules() -> None:
     out = Scorer(
         local=RecordedLLM(
             default=json.dumps(
@@ -74,7 +74,8 @@ def test_model_may_abstain() -> None:
             )
         )
     ).score(req())
-    assert out.score.abstained
+    assert not out.score.abstained and out.score.score is not None
+    assert out.backend == "rules" and "abstained" in out.fallbacks[0]
 
 
 def test_poisoned_evidence_is_fenced_and_sanitised() -> None:
