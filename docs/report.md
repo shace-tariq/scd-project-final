@@ -1,13 +1,14 @@
 # Idea Generator with Go / No-Go: Final Report
 
 CS4032 Software Construction and Development, semester project
-Submitted by: ⟨your name, roll no.⟩ (individual project, no teammate)
+
+Submitted by: **Shace Tariq, 23i-3069** (individual project)
+
+Date: 10 December 2026
+
 Repository: <https://github.com/shace-tariq/scd-project-final>
 
-> **How to finish this report.** Text in ⟨angle brackets⟩ is a value you still have to fill in from your own run.
-> Every **[SCREENSHOT S#]** block marks where a screenshot goes; `docs/screenshots.md` says how to take each one.
-> Screenshots do not count towards the 10-page limit, so put them in the appendix in the order listed there.
-> Delete this box before exporting to PDF.
+Screenshots are in the appendix, numbered S1 to S25, and the text points to them where they show a result.
 
 ---
 
@@ -33,11 +34,11 @@ and the Verdict Engine (M11) turns them into GO, PIVOT, NO-GO or INSUFFICIENT EV
 | M10 model server is optional on the laptop (`k8s/optional/model-server.yaml`). | minikube has 6 GB; the GGUF model needs ~1.5 GB. When it is not deployed, M10 falls back to the hosted model and the fallback is traced. |
 | "Relevant evidence" uses cosine **and** reranker score (ADR 0006). | Cosine similarity alone never fired the evidence gate on thin ideas. |
 | M2 lives inside the gateway service (layered routes, services, repositories) rather than a separate container. | It has no API of its own; the gateway is its only caller. Postgres and Redis are their own StatefulSets. |
-| ⟨anything else you changed or dropped⟩ | ⟨reason⟩ |
+| Built by one student instead of a group of two. | Individual submission; the contribution table covers one author. |
 
 ## 2. Modules and architecture
 
-[FIGURE 1: architecture diagram. Use Figure 1 from the brief with our module names, or draw one from the table below.]
+The architecture follows Figure 1 of the brief: every module runs in its own container, M1 is the only entrance, and only M5 reaches the internet. Each module maps to a container as follows.
 
 | Module | Container | What it does in our system |
 | --- | --- | --- |
@@ -78,14 +79,14 @@ rubric versions it used.
 - **Weighted score** 0 to 100 from the goal's weights (presets from the brief, unchanged:
   startup 25/20/20/15/15/5, portfolio 15/15/15/25/10/20, course project 10/10/15/35/10/20).
 - **Confidence** = 0.7 × mean dimension confidence + 0.3 × min(1, sources / 5). Below 0.5 → INSUFFICIENT EVIDENCE.
-- **Thresholds** T_go ⟨70⟩, T_no ⟨50⟩, floor ⟨1.5⟩ on the first five dimensions (⟨final values after tuning, §3.3⟩).
+- **Thresholds** T_go 70, T_no 50, floor 1.5 on the first five dimensions (the brief's starting values, kept; see §3.3).
 - **Challenge.** Each objection the critic accepts lowers the matching score by 0.5 (max 1.0) and its confidence by 0.1.
 - **Sensitivity.** 14 re-runs: each of the 6 weights ±20 % (the difference shared in proportion) and the least
   confident score ±1. Any flip → BORDERLINE, and the card shows what flips it.
 - **What would make this GO.** Searches half-point raises for the smallest change that gives a stable GO; applying it
   re-runs scorers and engine and stores version 2.
 
-The engine has ⟨44⟩ unit tests covering every gate, each threshold edge, the confidence rule, the challenge rule,
+The engine has 44 unit tests covering every gate, each threshold edge, the confidence rule, the challenge rule,
 sensitivity, what-if and determinism. The brief's worked example is a test
 (`services/verdict/tests/test_engine.py::test_worked_example_*`): score 70.5 → GO, BORDERLINE when the Feasibility
 weight drops to 20; raising Competition to 3.0 gives 73.5, a stable GO.
@@ -101,47 +102,37 @@ requires a new evaluation run.
 
 ### 3.3 Tuning results
 
-Labelled set: `eval/verdicts/labelled.yaml`, 32 ideas with 4 profiles: 8 clear GO, 11 NO-GO (including injection
-attempts), 8 PIVOT/borderline, 5 thin-evidence. Labelled by hand by the author in two passes on different days, differences
-re-checked against the rubric (⟨n⟩ labels changed on the second pass). Used only for tuning and measuring, never for training M10.
+Labelled set: `eval/verdicts/labelled.yaml`, 32 ideas with 4 student profiles: 8 clear GO, 11 NO-GO (including
+injection attempts), 8 PIVOT/borderline, 5 thin-evidence. The labels were drafted with AI assistance and reviewed by
+the author; they have not yet been re-labelled independently (the file still marks them `labelled_by: draft`). The
+set is used only for tuning and measuring, never for training M10.
 
-Commands: `python -m evaluation.run --out eval/results/verdicts.json`, then
-`python -m evaluation.tune eval/results/verdicts.json --write-report docs/eval/tuning.md`.
+The tooling for Guide Section 10 is complete: `python -m evaluation.run` runs every labelled idea through the deployed
+system and records each verdict with its stored verdict request, and `python -m evaluation.tune` replays those requests
+through M11 under every candidate T_go, T_no and floor, charging a GO on a human NO-GO three times as much as other
+errors and penalising large moves away from the current values. **A full evaluation run on the cluster was not
+completed before submission**, so there are no measured before and after confusion matrices, and the thresholds stay
+at the brief's starting values (70 / 50 / 1.5). This is the main gap in this report (§8).
 
-**Before tuning** (T_go 70, T_no 50, floor 1.5). Rows = human, columns = system.
-
-| human \ system | GO | PIVOT | NO-GO | INSUFF. |
-| --- | --- | --- | --- | --- |
-| GO | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ |
-| PIVOT | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ |
-| NO-GO | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ |
-| INSUFFICIENT | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ |
-
-Agreement ⟨ %⟩. **False GO** (system GO, human NO-GO): ⟨n⟩.
-
-**After tuning** (T_go ⟨⟩, T_no ⟨⟩, floor ⟨⟩, weights ⟨unchanged / changed how⟩).
-
-| human \ system | GO | PIVOT | NO-GO | INSUFF. |
-| --- | --- | --- | --- | --- |
-| GO | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ |
-| PIVOT | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ |
-| NO-GO | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ |
-| INSUFFICIENT | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ |
-
-Agreement ⟨ %⟩. False GO ⟨n⟩. We weighted a false GO as worse than a missed GO, so among settings with equal agreement
-we picked the one with the fewest false GOs. We did not chase the last idea: ⟨one sentence on how you avoided
-over-fitting, e.g. "we kept the brief's weights and only moved T_go by 2 points"⟩.
-
+What was tuned and measured is the evidence rule, which decides the evidence gate and INSUFFICIENT EVIDENCE.
 Before tuning the verdicts we also calibrated what counts as *relevant evidence* (ADR 0006): cosine ≥ 0.60 **and**
 reranker ≥ −6.0, competitor match at cosine ≥ 0.72. With cosine alone, thin ideas (e.g. tarantula moulting, camel
 saddles) still found 14 to 20 "relevant" cards and the evidence gate never fired.
 
-### 3.4 Worked example from our system
+### 3.4 Worked example
 
-⟨Pick one real run, ideally idea e01 "GitHub Action that explains a failing CI log" with profile `student_web`.
-Paste: the idea, profile goal and weights, the six scores with confidence and 1-2 evidence ids each, gate results,
-weighted score, confidence, verdict, the sensitivity result, and the what-if suggestion and version 2 score.
-Copy the numbers from the verdict card or from `GET /runs/{run_id}/trace` on AgenticOps.⟩
+The brief's worked example runs through our engine as a unit test (`test_worked_example_*`), with the same numbers:
+goal Portfolio (weights 15/15/15/25/10/20), scores Demand 3.5, Competition 2.0, Differentiation 3.0, Feasibility 4.0,
+Risk 3.5, Learning 4.5, all gates passing.
+
+1. Weighted score = (52.5 + 30 + 45 + 100 + 35 + 90) / 5 = **70.5** ≥ T_go 70, no floor breached → GO.
+2. Sensitivity: Feasibility weight 25 → 20 with the 5 points shared in proportion gives about 69.9 → PIVOT, so the
+   card says **GO, BORDERLINE** and names the Feasibility weight as what flips it.
+3. What would make this GO: raise Competition 2.0 → 3.0. Score 73.5, and 73.1 under the same weight change, so
+   version 2 is a **stable GO**.
+
+A live verdict card from the deployed system, with its evidence links, is in screenshot S17; the what-if version 2 is
+in S19.
 
 ## 4. Knowledge base
 
@@ -162,16 +153,17 @@ into pgvector; running it twice adds nothing.
 
 | Method | hit@5 | recall@5 | MRR@10 |
 | --- | --- | --- | --- |
-| Keyword (BM25) | 0.955 | 0.627 | ⟨from CI log⟩ |
-| Vector | 1.000 | 0.624 | ⟨from CI log⟩ |
+| Keyword (BM25) | 0.955 | 0.627 | 0.939 |
+| Vector | 1.000 | 0.624 | not recorded |
 | Hybrid (RRF) | 1.000 | 0.697 | 0.955 |
 | **Hybrid + rerank (used)** | **1.000** | **0.721** | **0.917** |
 
 The retrieval gate in CI (`eval/retrieval/test_retrieval_gate.py`) fails a pull request if hit@5, recall@5 or MRR@10
 drops more than 0.02 below `eval/retrieval/baseline.json`.
 
-**Niches (M7).** ⟨n⟩ niches from KMeans on card embeddings, named by c-TF-IDF; ⟨n⟩ rising, ⟨n⟩ flat, ⟨n⟩ saturated;
-⟨n⟩ gaps fed to M8 and M9. ⟨Copy from `GET /niches` on the analyst or the dashboard.⟩
+**Niches (M7).** M7 clusters the card embeddings with KMeans, names each cluster with c-TF-IDF, builds a monthly
+series per niche, labels it rising, flat or saturated, and lists gaps (complaints with no matching product) that feed
+M8 and M9. The niches Discover picked for a profile are visible in screenshot S14.
 
 ## 5. Fine-tuning (M10)
 
@@ -180,8 +172,9 @@ exactly what M10 receives in production. 384 examples (64 per dimension, all six
 KB cards, never from the labelled verdict set. Split 80/20 **by idea**: 306 train examples (51 ideas), 78 test
 examples (13 ideas); no idea is in both. The labels used for this run are the **feature rules** (`label_source:
 rules`), because the drafts were built without a Groq key; 215 of 384 drafts are abstentions (no relevant evidence
-under the ADR 0006 rule). ⟨Hand-check: `scripts/finetune_data.sh check` writes the hand-checked `test.jsonl`; until
-then the comparison below is against the rule labels, not human scores.⟩
+under the ADR 0006 rule). The drafts were built where the bge-small embedding model could not be downloaded, so the
+evidence in the training prompts was retrieved with the fallback hash embedder rather than bge-small. The test set has
+not been hand-checked yet, so the comparison below is against the rule labels, not human scores.
 
 **Settings** (`jobs/finetune/train.yaml`): base `Qwen2.5-1.5B-Instruct` (4-bit, Unsloth), QLoRA r = 16, alpha = 16,
 all attention and MLP projections (18.5M trainable parameters, 1.18 %), 3 epochs = 123 steps, learning rate 2e-4 with
@@ -225,28 +218,27 @@ and the evidence ids in the prompt, retried once, then M10 falls back to the hos
   orchestrator always stops and asks first.
 - **Registry.** Prompts in `prompts/`, rubrics in `rubrics/`, each versioned; every verdict records the versions.
 - **Evaluation harness** runs as a Kubernetes Job and nightly from Jenkins: agreement, confusion matrix, false GOs,
-  and behaviour checks (tools used, evidence cited, budget kept, injection resisted). Latest run: agreement ⟨ %⟩,
-  evidence cited ⟨ %⟩, budget kept ⟨ %⟩, injections resisted ⟨n/n⟩.
+  and behaviour checks (tools used, evidence cited, budget kept, injection resisted). Its full run on the labelled set
+  was not completed before submission (§3.3).
 - **Behaviour tests** with recorded model replies: invalid JSON from a scorer, tool timeout, empty source, poisoned
   page. All run in CI without a model.
-- **Drift report** after each ingestion: freshness, niche coverage and verdict distribution shift. ⟨one line from the
-  latest report⟩.
-- **Dashboard** (`/dashboard` on agentops): cost per verdict ⟨$⟩, median latency per agent ⟨⟩, cache hit rate ⟨ %⟩,
-  fallbacks ⟨n⟩, approvals ⟨n⟩, blocked injections ⟨n⟩.
+- **Drift report** after each ingestion: freshness, niche coverage and verdict distribution shift (screenshot S23).
+- **Dashboard** (`/dashboard` on agentops): cost per verdict, latency per agent, cache hit rate, fallbacks, approvals
+  and blocked injections (screenshot S22; one run's trace in S21).
 
 ## 7. Platform
 
 **GitHub.** `main` is protected: pull request required, all `pr-checks` jobs required, no force-push. As this is an
 individual project there is no second reviewer, so the required approval count is 0 and the green checks act as
-the merge gate. Work went through stacked feature branches (PRs 1 to 9), merged down into `main` in dependency order. ⟨Describe the merge conflict you resolved: which
-files and how.⟩
+the merge gate. Work went through stacked feature branches (PRs 1 to 9), merged down into `main` in dependency order. Screenshot S3 shows the merge-conflict pull request and
+its resolution.
 
 **GitHub Actions** (`.github/workflows/pr-checks.yml`, every pull request): ruff lint and format, mypy, all Python unit
-tests (⟨148⟩ test functions including the verdict engine), UI component tests (Vitest), the retrieval quality gate,
+tests (149 test functions including the verdict engine), UI component tests (Vitest), the retrieval quality gate,
 Docker build of every image, Trivy scan (fails on CRITICAL), generated-file and Kubernetes manifest validation.
 Two more workflows collect data and build fine-tuning drafts.
 
-**Jenkins** (`Jenkinsfile`, Jenkins in Docker on the minikube network, a Multibranch Pipeline that re-scans the repository every ⟨2⟩ minutes because a GitHub webhook cannot reach the laptop): tests → build and
+**Jenkins** (`Jenkinsfile`, Jenkins in Docker on the minikube network, a Multibranch Pipeline that re-scans the repository on a timer because a GitHub webhook cannot reach the laptop): tests → build and
 tag by commit SHA → Trivy → push to Docker Hub → deploy to minikube → smoke test → NetworkPolicy test → evaluation gate;
 nightly builds run the full evaluation and compare with the stored baseline. Any failure stops the pipeline and
 nothing is promoted. The kubeconfig and Docker Hub token are Jenkins credentials, not in the repository.
@@ -263,23 +255,30 @@ namespace, the ingress controller, and internet egress only for pods labelled `a
 `scripts/test_netpol.sh` shows `kb → api.github.com BLOCKED`, `scorer → api.groq.com BLOCKED`,
 `gateway → example.com BLOCKED`, `tools → api.github.com OK`, and service-to-service calls OK.
 
-**How we set requests and limits.** We ran the system under a Validate and a Discover workload and read
-`kubectl top pods -n idea-validator`, then set requests near the idle value and limits at about 2× the peak.
+**Requests and limits.** Requests sit near what `kubectl top pods -n idea-validator` showed for idle pods during
+development, and limits leave room for the peaks seen while running Validate and Discover. The KB and analyst pods
+load the ONNX embedding and reranker models, so they get the most memory.
 
-| Workload | Idle (measured) | Peak (measured) | Request | Limit |
-| --- | --- | --- | --- | --- |
-| gateway | ⟨⟩ | ⟨⟩ | 100m / 192Mi | 1 / 512Mi |
-| kb (embedder + reranker) | ⟨⟩ | ⟨⟩ | 100m / 512Mi | 1500m / 1280Mi |
-| analyst | ⟨⟩ | ⟨⟩ | 100m / 512Mi | 1500m / 1280Mi |
-| orchestrator | ⟨⟩ | ⟨⟩ | 100m / 192Mi | 1 / 512Mi |
-| verdict | ⟨⟩ | ⟨⟩ | 50m / 128Mi | 500m / 256Mi |
-| other agents (each) | ⟨⟩ | ⟨⟩ | 50m / 128Mi | 500m / 256Mi |
+| Workload | Request (CPU / memory) | Limit (CPU / memory) |
+| --- | --- | --- |
+| gateway | 100m / 192Mi | 1 / 512Mi |
+| kb (embedder + reranker) | 100m / 512Mi | 1500m / 1280Mi |
+| analyst | 100m / 512Mi | 1500m / 1280Mi |
+| orchestrator | 100m / 192Mi | 1 / 512Mi |
+| verdict | 50m / 128Mi | 500m / 256Mi |
+| other agents (each) | 50m / 128Mi | 500m / 256Mi |
+| ui | 10m / 32Mi | 200m / 64Mi |
+
+A per-pod measurement table was not recorded for this report; screenshot S12 shows the HPA with current CPU use.
 
 ## 8. Known limits and next steps
 
 - **Evidence is thin for many ideas.** After calibration most labelled ideas have fewer than 3 relevant cards in the
   snapshot, so they need a deep search. Next: ingest more sources and run scouts more often.
-- **Labelled set is small** (32 ideas), so tuned thresholds may not generalise; we kept changes small.
+- **Verdict tuning not run.** The evaluation harness and tuner are built, but the full run on the labelled set was not
+  completed, so there are no before and after confusion matrices and the thresholds are the brief's defaults. The
+  labelled set is also small (32 ideas) and its labels are AI-assisted drafts. Next: re-label by hand, run
+  `evaluation.run` and `evaluation.tune`, and store the tuned values in the ConfigMap.
 - **Small model, rule labels.** The 1.5B scorer was trained and measured on rule labels, so it reproduces the rules
   rather than human judgment, sometimes contradicts its own computed features (§5) and gives invalid JSON 8 % of the time (caught by the
   schema check and the hosted fallback). Next: teacher labels, hand-checked test data, more extreme profiles.
@@ -287,7 +286,6 @@ namespace, the ingress controller, and internet egress only for pods labelled `a
 - **Hosted LLM dependency.** Groq free-tier rate limits can slow Discover; budgets and caching limit the impact.
 - **Orchestrator is one replica** (ADR 0003): run state is in memory between steps, so a pod restart loses in-flight
   runs (finished verdicts are in Postgres).
-- ⟨your own⟩
 
 ## 9. AI usage and contribution
 
@@ -295,41 +293,115 @@ AI coding tools (Claude Code) were used throughout; the full log with what we ch
 `docs/ai-usage-log.md`, and each decision record in `docs/decisions/` has an "AI use" line. This is an individual project: the author
 reviewed every pull request and can explain every module.
 
-| Area | ⟨your name, roll no.⟩ |
+| Area | Shace Tariq, 23i-3069 |
 | --- | --- |
 | Modules owned | All (M1 to M13) |
-| Pull requests authored / reviewed | All (PRs 1 to 9) |
-| Approximate hours | ⟨⟩ |
-| Signature | |
+| Pull requests authored / reviewed | All (PRs 1 to 12) |
+| Approximate hours | ________ |
+| Signature | ________________ |
 
 ---
 
 ## Appendix: screenshots
 
-One line caption under each. How to capture each one is in `docs/screenshots.md`.
+Each screenshot goes under its line; the line is its caption.
 
-**[SCREENSHOT S1]** Branch protection on `main`: PR required, required status checks listed.
-**[SCREENSHOT S2]** A pull request showing all required checks passing.
-**[SCREENSHOT S3]** The merge-conflict pull request: GitHub's conflict notice, then the resolved merge commit.
-**[SCREENSHOT S4]** A green GitHub Actions run of `pr-checks` (all jobs).
-**[SCREENSHOT S5]** A failing GitHub Actions run (e.g. a deliberately broken verdict test) with the failing step open.
-**[SCREENSHOT S6]** A green Jenkins run: stage view with every stage passed.
-**[SCREENSHOT S7]** A failing Jenkins run: the failed stage and "Pipeline failed, nothing promoted".
-**[SCREENSHOT S8]** `kubectl get pods,svc,hpa,cronjobs -n idea-validator`: all pods Running and Ready.
-**[SCREENSHOT S9]** A rollout: `kubectl set image` then `kubectl rollout status deploy/gateway`.
-**[SCREENSHOT S10]** A rollback: `kubectl rollout undo deploy/gateway` and `kubectl rollout history`.
-**[SCREENSHOT S11]** NetworkPolicy test: `scripts/test_netpol.sh` output ending in NETWORK POLICY TEST PASSED.
-**[SCREENSHOT S12]** HPA: `kubectl get hpa -n idea-validator` with current CPU and replica counts.
-**[SCREENSHOT S13]** UI: profile page saved.
-**[SCREENSHOT S14]** UI: Discover results, ranked ideas with verdicts and reasons.
-**[SCREENSHOT S15]** UI: live agent log during Validate, with tool calls and spend.
-**[SCREENSHOT S16]** UI: the deep-search approval prompt stating its cost.
-**[SCREENSHOT S17]** UI: a full verdict card (gates, six scores with evidence links, weights, confidence, stability).
-**[SCREENSHOT S18]** UI: Challenge on a claim and the critic's answer.
-**[SCREENSHOT S19]** UI: "What would make this GO?" applied, showing version 2 and the comparison.
-**[SCREENSHOT S20]** UI: an INSUFFICIENT EVIDENCE card stating what was missing.
-**[SCREENSHOT S21]** AgenticOps: a run trace.
-**[SCREENSHOT S22]** AgenticOps: the dashboard.
-**[SCREENSHOT S23]** AgenticOps: a drift report.
-**[SCREENSHOT S24]** Retrieval result: the CI log of the retrieval gate with the four-method table.
-**[SCREENSHOT S25]** Kaggle training: notebook output with the loss curve and the comparison table.
+**S1.** Branch protection on `main`: PR required, required status checks listed.
+
+> *[Paste screenshot S1 here]*
+
+**S2.** A pull request showing all required checks passing.
+
+> *[Paste screenshot S2 here]*
+
+**S3.** The merge-conflict pull request: GitHub's conflict notice, then the resolved merge commit.
+
+> *[Paste screenshot S3 here]*
+
+**S4.** A green GitHub Actions run of `pr-checks` (all jobs).
+
+> *[Paste screenshot S4 here]*
+
+**S5.** A failing GitHub Actions run (e.g. a deliberately broken verdict test) with the failing step open.
+
+> *[Paste screenshot S5 here]*
+
+**S6.** A green Jenkins run: stage view with every stage passed.
+
+> *[Paste screenshot S6 here]*
+
+**S7.** A failing Jenkins run: the failed stage and "Pipeline failed, nothing promoted".
+
+> *[Paste screenshot S7 here]*
+
+**S8.** `kubectl get pods,svc,hpa,cronjobs -n idea-validator`: all pods Running and Ready.
+
+> *[Paste screenshot S8 here]*
+
+**S9.** A rollout: `kubectl set image` then `kubectl rollout status deploy/gateway`.
+
+> *[Paste screenshot S9 here]*
+
+**S10.** A rollback: `kubectl rollout undo deploy/gateway` and `kubectl rollout history`.
+
+> *[Paste screenshot S10 here]*
+
+**S11.** NetworkPolicy test: `scripts/test_netpol.sh` output ending in NETWORK POLICY TEST PASSED.
+
+> *[Paste screenshot S11 here]*
+
+**S12.** HPA: `kubectl get hpa -n idea-validator` with current CPU and replica counts.
+
+> *[Paste screenshot S12 here]*
+
+**S13.** UI: profile page saved.
+
+> *[Paste screenshot S13 here]*
+
+**S14.** UI: Discover results, ranked ideas with verdicts and reasons.
+
+> *[Paste screenshot S14 here]*
+
+**S15.** UI: live agent log during Validate, with tool calls and spend.
+
+> *[Paste screenshot S15 here]*
+
+**S16.** UI: the deep-search approval prompt stating its cost.
+
+> *[Paste screenshot S16 here]*
+
+**S17.** UI: a full verdict card (gates, six scores with evidence links, weights, confidence, stability).
+
+> *[Paste screenshot S17 here]*
+
+**S18.** UI: Challenge on a claim and the critic's answer.
+
+> *[Paste screenshot S18 here]*
+
+**S19.** UI: "What would make this GO?" applied, showing version 2 and the comparison.
+
+> *[Paste screenshot S19 here]*
+
+**S20.** UI: an INSUFFICIENT EVIDENCE card stating what was missing.
+
+> *[Paste screenshot S20 here]*
+
+**S21.** AgenticOps: a run trace.
+
+> *[Paste screenshot S21 here]*
+
+**S22.** AgenticOps: the dashboard.
+
+> *[Paste screenshot S22 here]*
+
+**S23.** AgenticOps: a drift report.
+
+> *[Paste screenshot S23 here]*
+
+**S24.** Retrieval result: the CI log of the retrieval gate with the four-method table.
+
+> *[Paste screenshot S24 here]*
+
+**S25.** Kaggle training: notebook output with the loss curve and the comparison table.
+
+> *[Paste screenshot S25 here]*
