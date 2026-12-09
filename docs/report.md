@@ -224,7 +224,7 @@ and the evidence ids in the prompt, retried once, then M10 falls back to the hos
 ## 7. Platform
 
 **GitHub.** `main` is protected: pull request required, ⟨1⟩ approving review, all `pr-checks` jobs required, no
-force-push. Work went through stacked feature branches (PRs 1 to 7). ⟨Describe the merge conflict you resolved: which
+force-push. Work went through stacked feature branches (PRs 1 to 8). ⟨Describe the merge conflict you resolved: which
 files and how.⟩
 
 **GitHub Actions** (`.github/workflows/pr-checks.yml`, every pull request): ruff lint and format, mypy, all Python unit
