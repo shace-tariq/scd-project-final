@@ -176,29 +176,42 @@ drops more than 0.02 below `eval/retrieval/baseline.json`.
 ## 5. Fine-tuning (M10)
 
 **Data.** Inputs are captured from the real validators running on the knowledge base, so the training prompt is
-exactly what M10 receives in production. Draft answers come from the hosted model, then are hand-checked.
-⟨n⟩ examples (≥ 300) across all six dimensions from ⟨n⟩ ideas; split 80/20 **by idea** so no idea is in both train
-and test; ⟨n⟩ test examples hand-checked (≥ 60) by ⟨who⟩, of which ⟨n⟩ were changed. Ideas come from KB cards, never
-from the labelled verdict set.
+exactly what M10 receives in production. 384 examples (64 per dimension, all six dimensions) from 64 ideas built from
+KB cards, never from the labelled verdict set. Split 80/20 **by idea**: 306 train examples (51 ideas), 78 test
+examples (13 ideas); no idea is in both. The labels used for this run are the **feature rules** (`label_source:
+rules`), because the drafts were built without a Groq key; 215 of 384 drafts are abstentions (no relevant evidence
+under the ADR 0006 rule). ⟨Hand-check: `scripts/finetune_data.sh check` writes the hand-checked `test.jsonl`; until
+then the comparison below is against the rule labels, not human scores.⟩
 
 **Settings** (`jobs/finetune/train.yaml`): base `Qwen2.5-1.5B-Instruct` (4-bit, Unsloth), QLoRA r = 16, alpha = 16,
-all attention and MLP projections, 3 epochs, learning rate 2e-4 with cosine schedule, effective batch 8, responses
-only. Trained on Kaggle (T4 GPU) in ⟨minutes⟩. Exported to GGUF q4_k_m for CPU serving.
+all attention and MLP projections (18.5M trainable parameters, 1.18 %), 3 epochs = 123 steps, learning rate 2e-4 with
+cosine schedule, effective batch 8, loss on responses only. Trained on one Kaggle T4 in 195.8 s. Train loss fell from
+0.83 to 0.0018 and validation loss from 0.052 to 0.0069 (Figure 2). Exported to GGUF Q4_K_M (941 MB) for CPU serving.
 
-[FIGURE 2: training and validation loss curve from `training_log.json`.]
+![Figure 2. Training and validation loss (log scale).](eval/finetune-loss.png)
 
-**Comparison on the hand-checked test set** (`docs/eval/finetune-comparison.md`):
+**Comparison on the 78 held-out test examples** (`docs/eval/finetune-comparison.md`; reference = rule labels):
 
-| Model | MAE vs human | Within 1 point | Valid JSON | Real evidence ids | Latency / score | Cost / score |
+| Model | MAE vs label | Within 1 point | Valid JSON | Real evidence ids | Latency / score | Cost / score |
 | --- | --- | --- | --- | --- | --- | --- |
-| Base Qwen2.5-1.5B | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ | $0 |
-| Fine-tuned (ours) | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ | $0 |
-| Hosted gpt-oss-120b | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨⟩ | ⟨$⟩ |
+| Base Qwen2.5-1.5B | 2.454 | 37 % | 97 % | 78 % | 4,496 ms | $0 |
+| Fine-tuned (ours) | **0.146** | **90 %** | 92 % | **100 %** | **3,020 ms** | $0 |
+| Hosted gpt-oss-120b | not run (no Groq secret attached in Kaggle) | | | | | |
 
-**A case where fine-tuning did not help.** ⟨Pick one test row where the fine-tuned model was further from the human
-score than the hosted model. Likely candidates: a Risk score that needs outside knowledge (e.g. a health or legal
-topic) the small model does not have, or Competition where the right answer depends on reading many evidence cards
-and the 2,048-token context cut some off. Give the idea, the three scores, the human score and one sentence on why.⟩
+Fine-tuning taught the small model the rubric format and the evidence rule: it cites only evidence ids from the
+prompt (100 % vs 78 %), lands within one point of the label 90 % of the time instead of 37 %, and answers about a
+third faster. Two caveats. First, the labels come from the same feature rules that the training
+data used, so the low MAE shows the model reproduces the rules on unseen ideas; it does not show agreement with
+human judgment. Second, valid JSON **dropped** from 97 % to 92 % (6 of 78 replies): M10 catches these with its schema
+check, retries once and then falls back to the hosted model, so they cost a fallback, not a wrong score.
+
+**A case where fine-tuning did not help.** Idea `ft_ac72f92825` (a small open-source tool for maintainers of a
+digital-health framework), Feasibility, for the founder profile (800 hours available). The label is 5.0 and the
+fine-tuned model wrote the correct reason, "needs about 20 h of 800 h available", then gave a score of **2.0**. It
+learned to copy the computed features into the reason but not how they map to a score: only 19 of the 64 Feasibility
+drafts are non-abstaining, so the training set held very few scored Feasibility examples, and the model's score
+contradicts its own reason. The same idea's Risk was scored 5 against a label of 4. Scores that are a fixed function
+of computed numbers are better left to code (as M11 already does for gates) or need many more scored examples.
 
 **Serving.** The model server answers `POST /score`, `/health`, `/ready`; every reply is validated against the schema
 and the evidence ids in the prompt, retried once, then M10 falls back to the hosted model and records the fallback.
@@ -267,8 +280,9 @@ namespace, the ingress controller, and internet egress only for pods labelled `a
 - **Evidence is thin for many ideas.** After calibration most labelled ideas have fewer than 3 relevant cards in the
   snapshot, so they need a deep search. Next: ingest more sources and run scouts more often.
 - **Labelled set is small** (32 ideas), so tuned thresholds may not generalise; we kept changes small.
-- **Small model.** The 1.5B scorer is weaker on Risk and wide-context Competition scoring; the hosted fallback covers
-  it at a cost. Next: more hand-checked data, a 3B base.
+- **Small model, rule labels.** The 1.5B scorer was trained and measured on rule labels, so it reproduces the rules
+  rather than human judgment, sometimes contradicts its own computed features (§5) and gives invalid JSON 8 % of the time (caught by the
+  schema check and the hosted fallback). Next: teacher labels, hand-checked test data, more extreme profiles.
 - **Single-node cluster.** minikube on a 6 GB laptop; the model server is optional and Postgres is not replicated.
 - **Hosted LLM dependency.** Groq free-tier rate limits can slow Discover; budgets and caching limit the impact.
 - **Orchestrator is one replica** (ADR 0003): run state is in memory between steps, so a pod restart loses in-flight
