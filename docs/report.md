@@ -114,8 +114,8 @@ errors and penalising large moves away from the current values. **A full evaluat
 completed before submission**, so there are no measured before and after confusion matrices, and the thresholds stay
 at the brief's starting values (70 / 50 / 1.5). This is the main gap in this report (§8).
 
-What was tuned and measured is the evidence rule, which decides the evidence gate and INSUFFICIENT EVIDENCE.
-Before tuning the verdicts we also calibrated what counts as *relevant evidence* (ADR 0006): cosine ≥ 0.60 **and**
+What was calibrated and measured is the evidence rule, which drives the evidence gate and INSUFFICIENT EVIDENCE
+(ADR 0006). Relevant evidence means cosine ≥ 0.60 **and**
 reranker ≥ −6.0, competitor match at cosine ≥ 0.72. With cosine alone, thin ideas (e.g. tarantula moulting, camel
 saddles) still found 14 to 20 "relevant" cards and the evidence gate never fired.
 
