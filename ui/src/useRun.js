@@ -19,7 +19,10 @@ export default function useRun() {
     (runId) => {
       if (closeRef.current) closeRef.current();
       closeRef.current = streamEvents(runId, {
-        onEvent: (e) => setEvents((xs) => (xs.some((x) => x.seq === e.seq) ? xs : [...xs, e])),
+        onEvent: (e) => {
+          console.log(`[run] ${e.agent}: ${e.message}`, e); // step trace for debugging (not shown on the page)
+          setEvents((xs) => (xs.some((x) => x.seq === e.seq) ? xs : [...xs, e]));
+        },
         onPause: () => refresh(runId),
         onDone: () => refresh(runId),
         onError: () => refresh(runId).catch(() => setError("lost connection to the server")),
