@@ -1,7 +1,7 @@
 # Idea Generator with Go / No-Go: Final Report
 
 CS4032 Software Construction and Development, semester project
-Group: ⟨Member 1 name, roll no.⟩ and ⟨Member 2 name, roll no.⟩
+Submitted by: ⟨your name, roll no.⟩ (individual project, no teammate)
 Repository: <https://github.com/shace-tariq/scd-project-final>
 
 > **How to finish this report.** Text in ⟨angle brackets⟩ is a value you still have to fill in from your own run.
@@ -102,8 +102,8 @@ requires a new evaluation run.
 ### 3.3 Tuning results
 
 Labelled set: `eval/verdicts/labelled.yaml`, 32 ideas with 4 profiles: 8 clear GO, 11 NO-GO (including injection
-attempts), 8 PIVOT/borderline, 5 thin-evidence. Labelled by ⟨Member 1⟩ and ⟨Member 2⟩ independently, differences
-resolved together (⟨n⟩ disagreements). Used only for tuning and measuring, never for training M10.
+attempts), 8 PIVOT/borderline, 5 thin-evidence. Labelled by hand by the author in two passes on different days, differences
+re-checked against the rubric (⟨n⟩ labels changed on the second pass). Used only for tuning and measuring, never for training M10.
 
 Commands: `python -m evaluation.run --out eval/results/verdicts.json`, then
 `python -m evaluation.tune eval/results/verdicts.json --write-report docs/eval/tuning.md`.
@@ -223,8 +223,9 @@ and the evidence ids in the prompt, retried once, then M10 falls back to the hos
 
 ## 7. Platform
 
-**GitHub.** `main` is protected: pull request required, ⟨1⟩ approving review, all `pr-checks` jobs required, no
-force-push. Work went through stacked feature branches (PRs 1 to 8). ⟨Describe the merge conflict you resolved: which
+**GitHub.** `main` is protected: pull request required, all `pr-checks` jobs required, no force-push. As this is an
+individual project there is no second reviewer, so the required approval count is 0 and the green checks act as
+the merge gate. Work went through stacked feature branches (PRs 1 to 9), merged down into `main` in dependency order. ⟨Describe the merge conflict you resolved: which
 files and how.⟩
 
 **GitHub Actions** (`.github/workflows/pr-checks.yml`, every pull request): ruff lint and format, mypy, all Python unit
@@ -274,18 +275,18 @@ namespace, the ingress controller, and internet egress only for pods labelled `a
   runs (finished verdicts are in Postgres).
 - ⟨your own⟩
 
-## 9. AI usage and contributions
+## 9. AI usage and contribution
 
 AI coding tools (Claude Code) were used throughout; the full log with what we changed and why is
-`docs/ai-usage-log.md`, and each decision record in `docs/decisions/` has an "AI use" line. Both members reviewed every
-pull request and can explain every module.
+`docs/ai-usage-log.md`, and each decision record in `docs/decisions/` has an "AI use" line. This is an individual project: the author
+reviewed every pull request and can explain every module.
 
-| Area | ⟨Member 1 name, roll no.⟩ | ⟨Member 2 name, roll no.⟩ |
-| --- | --- | --- |
-| Modules owned | ⟨⟩ | ⟨⟩ |
-| Pull requests authored / reviewed | ⟨⟩ | ⟨⟩ |
-| Approximate hours | ⟨⟩ | ⟨⟩ |
-| Signature | | |
+| Area | ⟨your name, roll no.⟩ |
+| --- | --- |
+| Modules owned | All (M1 to M13) |
+| Pull requests authored / reviewed | All (PRs 1 to 9) |
+| Approximate hours | ⟨⟩ |
+| Signature | |
 
 ---
 
@@ -294,7 +295,7 @@ pull request and can explain every module.
 One line caption under each. How to capture each one is in `docs/screenshots.md`.
 
 **[SCREENSHOT S1]** Branch protection on `main`: PR required, required status checks listed.
-**[SCREENSHOT S2]** A pull request showing all required checks passing and an approving review.
+**[SCREENSHOT S2]** A pull request showing all required checks passing.
 **[SCREENSHOT S3]** The merge-conflict pull request: GitHub's conflict notice, then the resolved merge commit.
 **[SCREENSHOT S4]** A green GitHub Actions run of `pr-checks` (all jobs).
 **[SCREENSHOT S5]** A failing GitHub Actions run (e.g. a deliberately broken verdict test) with the failing step open.
