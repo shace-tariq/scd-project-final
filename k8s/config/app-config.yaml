@@ -32,6 +32,7 @@ data:
   LLM_MAX_TOKENS_CAP: "4000"
   # Retrieval
   EMBEDDER: fastembed
+  EMBED_THREADS: "2"              # ONNX threads; match the kb/analyst CPU limit (1500m)
   RERANKER: cross-encoder
   FASTEMBED_CACHE: /models
   HF_HUB_OFFLINE: "1"

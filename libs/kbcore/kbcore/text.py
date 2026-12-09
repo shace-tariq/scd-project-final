@@ -89,13 +89,22 @@ class HashEmbedder:
         return out / np.where(norms == 0, 1, norms)
 
 
+def _onnx_threads() -> int | None:
+    """ONNX Runtime threads. By default it starts one per host core, which under a k8s CPU limit
+    gets throttled hard and makes every query slow; EMBED_THREADS should match the pod's CPU limit."""
+    v = os.environ.get("EMBED_THREADS", "").strip()
+    return int(v) if v.isdigit() and int(v) > 0 else None
+
+
 class FastEmbedder:
     """BAAI/bge-small-en-v1.5 via fastembed (ONNX, CPU). Model files are baked into the image."""
 
     def __init__(self, model: str = "BAAI/bge-small-en-v1.5") -> None:
         from fastembed import TextEmbedding
 
-        self.model = TextEmbedding(model_name=model, cache_dir=os.environ.get("FASTEMBED_CACHE"))
+        self.model = TextEmbedding(
+            model_name=model, cache_dir=os.environ.get("FASTEMBED_CACHE"), threads=_onnx_threads()
+        )
         self.name = model
 
     def embed(self, texts: Sequence[str]) -> np.ndarray:
@@ -151,7 +160,9 @@ class CrossEncoderReranker:
     def __init__(self, model: str = "Xenova/ms-marco-MiniLM-L-6-v2") -> None:
         from fastembed.rerank.cross_encoder import TextCrossEncoder
 
-        self.model = TextCrossEncoder(model_name=model, cache_dir=os.environ.get("FASTEMBED_CACHE"))
+        self.model = TextCrossEncoder(
+            model_name=model, cache_dir=os.environ.get("FASTEMBED_CACHE"), threads=_onnx_threads()
+        )
         self.name = model
 
     def scores(self, query: str, docs: Sequence[str]) -> list[float]:
