@@ -1,0 +1,48 @@
+# Non-secret settings shared by every module (envFrom). Secrets live in db-secret, app-secret, llm-secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: idea-validator
+data:
+  ENV: prod
+  LOG_LEVEL: INFO
+  # In-cluster service URLs
+  ORCHESTRATOR_URL: http://orchestrator:8000
+  SCOUTS_URL: http://scouts:8000
+  TOOLS_URL: http://tools:8000
+  KB_URL: http://kb:8000
+  ANALYST_URL: http://analyst:8000
+  IDEATION_URL: http://ideation:8000
+  VALIDATORS_URL: http://validators:8000
+  SCORER_URL: http://scorer:8000
+  VERDICT_URL: http://verdict:8000
+  CRITIC_URL: http://critic:8000
+  AGENTOPS_URL: http://agentops:8000
+  REDIS_URL: redis://redis:6379/0
+  # Hosted model: every call leaves the cluster through M5, which holds the key.
+  LLM_BASE_URL: http://tools:8000/llm/v1
+  LLM_MODEL: openai/gpt-oss-120b
+  LLM_PRICE_IN_PER_1K: "0.00033"      # Groq list price, Dec 2026: $0.33 / $0.71 per 1M tokens
+  LLM_PRICE_OUT_PER_1K: "0.00071"
+  LLM_EXTRA_BODY: '{"reasoning_effort": "low", "include_reasoning": false}'
+  LLM_MIN_MAX_TOKENS: "1500"          # gpt-oss reasons before answering; 300 tokens can end before the JSON
+  UPSTREAM_LLM_BASE_URL: https://api.groq.com/openai/v1
+  UPSTREAM_LLM_MODELS: openai/gpt-oss-120b,openai/gpt-oss-20b,llama-3.1-8b-instant,llama-3.3-70b-versatile
+  LLM_MAX_TOKENS_CAP: "4000"
+  # Retrieval
+  EMBEDDER: fastembed
+  EMBED_THREADS: "2"              # ONNX threads; match the kb/analyst CPU limit (1500m)
+  RERANKER: cross-encoder
+  FASTEMBED_CACHE: /models
+  HF_HUB_OFFLINE: "1"
+  # Calibrated on the labelled ideas with bge-small + MiniLM reranker (eval/calibration, ADR 0006)
+  EVIDENCE_MIN_SIM: "0.6"
+  EVIDENCE_MIN_RERANK: "-6.0"
+  COMPETITOR_MIN_SIM: "0.72"
+  DUPLICATE_MIN_SIM: "0.85"
+  # Gateway
+  CORS_ORIGINS: http://localhost:5173,http://localhost:8080,http://127.0.0.1:8080
+  RATE_LIMIT_PER_MIN: "120"
+  RATE_LIMIT_HEAVY_PER_MIN: "10"
+  TRACE_STDOUT: "0"
