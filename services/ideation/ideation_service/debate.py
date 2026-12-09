@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from idea_common.llm import ChatModel, LLMError, chat_json
 from idea_common.registry import prompt, prompt_ref
+from idea_common.relevance import is_relevant
 from idea_common.sanitize import fence, sanitize
 
 
@@ -64,7 +65,7 @@ class SkepticReply(BaseModel):
 
 @dataclass
 class Settings:
-    min_sim: float = 0.55
+    min_sim: float = 0.6
     defeat_sim: float = 0.86
 
 
@@ -163,7 +164,7 @@ def gap_analyst(idea: Idea, deps: Deps, st: Settings) -> Idea:
     hits = [
         h
         for h in deps.search(idea.pitch + " missing wish frustrating", k=6, kinds=["complaint", "article"])
-        if h.get("similarity", 0) >= st.min_sim
+        if is_relevant(h, st.min_sim)
     ]
     for h in hits[:3]:
         if h["evidence_id"] not in idea.gap_evidence_ids:
@@ -319,7 +320,7 @@ def challenge_objections(
 ) -> list[dict[str, Any]]:
     """Skeptic argues the opposite of one claim (U8). Returns objections; the critic decides which count."""
     st = st or Settings()
-    hits = [h for h in deps.search(f"{req.idea} {req.claim}", k=6) if h.get("similarity", 0) >= st.min_sim]
+    hits = [h for h in deps.search(f"{req.idea} {req.claim}", k=6) if is_relevant(h, st.min_sim)]
     if model is not None and hits:
         ev = "\n".join(f"[{h['evidence_id']}] {sanitize(h['quote']).text[:300]}" for h in hits)
         try:
