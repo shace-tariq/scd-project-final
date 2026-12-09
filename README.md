@@ -55,7 +55,9 @@ kubectl -n idea-validator get pods
 
 Or create the secrets from PowerShell with `.\scripts\create_secrets.ps1`.
 
-Then in an **admin PowerShell**: `minikube tunnel` and open <http://127.0.0.1>. The AgenticOps dashboard:
+Then in an **admin PowerShell**: `minikube tunnel` and open <http://127.0.0.1>.
+If the tunnel doesn't work (common on Windows), run `scripts/port_forward.sh` in Git Bash and open
+<http://localhost:8080> instead; it restarts `kubectl port-forward` whenever a connection drops it. The AgenticOps dashboard:
 `kubectl -n idea-validator port-forward svc/agentops 8090:8000` → <http://localhost:8090/dashboard>.
 
 Checks: `BASE_URL=http://127.0.0.1 scripts/smoke_test.sh`, `scripts/test_netpol.sh`, `TAG=dev scripts/check_eval.sh 8`.
