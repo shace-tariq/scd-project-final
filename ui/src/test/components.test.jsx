@@ -45,7 +45,7 @@ describe("VerdictCard", () => {
 
 describe("EventLog", () => {
   it("shows the spend and logs each event to the console, not the page", () => {
-    const debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    const debug = vi.spyOn(console, "log").mockImplementation(() => {});
     const events = [
       { seq: 1, type: "state", agent: "orchestrator", message: "INTAKE -> EVIDENCE", spend_usd: 0 },
       { seq: 2, type: "fallback", agent: "scorer", message: "hosted model timed out, using rules", spend_usd: 0.0021 },
