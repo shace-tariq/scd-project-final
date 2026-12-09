@@ -9,12 +9,11 @@ Tick each one off as you take it.
 ## GitHub and CI
 
 - [ ] **S1 Protected main.** GitHub → Settings → Branches → rule for `main`. Turn on: require a pull request,
-      1 approval, require status checks (`lint-and-test`, `retrieval-gate`, `ui`, `docker`, `manifests`), block force pushes.
+      require status checks (`lint-and-test`, `retrieval-gate`, `ui`, `docker`, `manifests`), block force pushes.
       Screenshot the saved rule.
 - [ ] **S2 PR with required checks.** Any merged PR (e.g. PR 1): the bottom of the Conversation tab with
-      "All checks have passed" and the approving review. The second member must approve, since you cannot approve
-      your own PR.
-- [ ] **S3 Merge-conflict PR.** Make one on purpose if none happened: both members edit the same line of
+      "All checks have passed". Individual project, so no approving review is needed (set required approvals to 0).
+- [ ] **S3 Merge-conflict PR.** Make one on purpose if none happened: edit the same line of
       `config/verdict.yaml` (e.g. `T_go`) on two branches, merge the first, open the second. Screenshot the
       "This branch has conflicts" box, then resolve it (web editor or locally), and screenshot the merge commit.
 - [ ] **S4 Green Actions run.** Actions → `pr-checks` → a green run, all jobs expanded in the graph.

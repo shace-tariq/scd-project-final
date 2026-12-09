@@ -7,7 +7,7 @@ format and the evidence rule. It never sees or decides a verdict.
 |---|---|---|
 | 1. Drafts (≥300 examples, all 6 dimensions) | Actions → **finetune-data** → Run (needs repo secret `GROQ_API_KEY`), or locally: `python -m finetune.build_dataset --ideas 64` with `LLM_BASE_URL/LLM_MODEL/LLM_API_KEY` set | GitHub Actions / laptop |
 | 2. Split by idea (80/20) | `python -m finetune.split` → `data/finetune/split.json` | laptop |
-| 3. Hand-check ≥60 test examples | `python -m finetune.check --who "<name>"` (both members; each run saves) | laptop |
+| 3. Hand-check ≥60 test examples | `python -m finetune.check --who "<name>"` (each run saves) | laptop |
 | 4. Write train/test files | `python -m finetune.split --write` → `train.jsonl`, `test.jsonl` | laptop |
 | 5. Train (QLoRA) | open `train_qlora_kaggle.ipynb` on Kaggle (GPU T4, Internet on), run all | Kaggle |
 | 6. Compare base / fine-tuned / hosted | last notebook cell → `docs/eval/finetune-comparison.md` | Kaggle |

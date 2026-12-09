@@ -16,16 +16,18 @@ not match what you did.
 | 2026-12-09 | Claude Code | Fixes from the first full run on the laptop | Deep-search failure falls back to existing evidence; UI and eval read evidence as a map | A failed deep search used to end the run with no verdict |
 | 2026-12-09 | Claude Code | PR 7: make it run on Windows | LF line endings (`.gitattributes`), self-restarting port-forward script, `seed_kb.sh`, shorter keyword queries for deep search | Windows checkouts broke shell scripts in images; `minikube tunnel` did not work; deep search found nothing with long queries |
 | 2026-12-09 | Claude Code | Report draft, screenshot checklist, README troubleshooting, ADRs 0007-0008 | ⟨fill in after you edit the report⟩ | ⟨⟩ |
-| ⟨date⟩ | — | Labelled set `eval/verdicts/labelled.yaml`: 32 ideas drafted by AI | ⟨Both members re-labelled independently; n labels changed⟩ | Guide Section 10: labels must be human |
+| ⟨date⟩ | — | Labelled set `eval/verdicts/labelled.yaml`: 32 ideas drafted by AI | ⟨Re-labelled by hand in two passes; n labels changed⟩ | Guide Section 10: labels must be human |
 | ⟨date⟩ | — | Fine-tuning test set: drafts from the hosted model | ⟨n of 60+ rows corrected in `finetune.check`⟩ | Guide 6: at least 60 examples checked by hand |
 
 ## Contribution table
 
 Must match the git history (`git shortlog -sn --all`) and the PR authors and reviewers on GitHub.
 
-| Area | Member 1 (name, roll no.) | Member 2 (name, roll no.) |
-| --- | --- | --- |
-| Modules owned | | |
-| Pull requests authored / reviewed | | |
-| Approximate hours | | |
-| Signature | | |
+Individual project (no teammate).
+
+| Area | ⟨your name, roll no.⟩ |
+| --- | --- |
+| Modules owned | All (M1 to M13) |
+| Pull requests authored / reviewed | All (PRs 1 to 9) |
+| Approximate hours | |
+| Signature | |
