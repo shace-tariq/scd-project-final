@@ -146,7 +146,8 @@ def main() -> int:
     tok.save_pretrained(str(args.out / "adapter"))
     model.save_pretrained_merged(str(args.out / "merged"), tok, save_method="merged_16bit")
     model.save_pretrained_gguf(str(args.out / "gguf"), tok, quantization_method=cfg["export"]["gguf_quantization"])
-    print("done:", sorted(p.name for p in (args.out / "gguf").glob("*.gguf")))
+    # Unsloth writes to gguf/ or gguf_gguf/ depending on its version.
+    print("done:", sorted(str(p.relative_to(args.out)) for p in args.out.glob("gguf*/*.gguf")))
     return 0
 
 

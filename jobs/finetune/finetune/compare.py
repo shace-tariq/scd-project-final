@@ -163,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--price", action="append", default=[], help="name=in_per_1M,out_per_1M (e.g. hosted=0.05,0.08)")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--json", type=Path, default=None)
+    ap.add_argument("--title", default="Scoring model comparison (hand-checked test set)")
     args = ap.parse_args(argv)
     rows = [json.loads(line) for line in args.test.read_text().splitlines() if line.strip()]
     prices = {p.split("=")[0]: tuple(float(x) for x in p.split("=")[1].split(",")) for p in args.price}
@@ -174,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
         pin, pout = prices.get(name, (0.0, 0.0))
         results[name] = evaluate(gen, rows, pin, pout)
         print(f"{name}: {json.dumps({k: v for k, v in results[name].items() if k != 'cases'})}", flush=True)
-    md = "# Scoring model comparison (hand-checked test set)\n\n" + table(results)
+    md = f"# {args.title}\n\n" + table(results)
     if "finetuned" in results:
         worst = sorted(
             (c for c in results["finetuned"]["cases"] if c.get("got") is not None),
