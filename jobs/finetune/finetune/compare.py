@@ -68,12 +68,18 @@ def hf_backend(path: str) -> Generate:  # pragma: no cover - needs a GPU
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(path)
-    model = AutoModelForCausalLM.from_pretrained(path, torch_dtype=torch.float16, device_map="auto")
+    try:  # transformers >= 4.56 calls it dtype; torch_dtype is deprecated/removed later
+        model = AutoModelForCausalLM.from_pretrained(path, dtype=torch.float16, device_map="auto")
+    except TypeError:
+        model = AutoModelForCausalLM.from_pretrained(path, torch_dtype=torch.float16, device_map="auto")
 
     def gen(system: str, user: str) -> tuple[str, int, int]:
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        ids = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt").to(model.device)
-        out = model.generate(ids, max_new_tokens=300, do_sample=False)
+        # return_dict=True gives the same shape on transformers 4.x and 5.x (5.x made it the default).
+        enc = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt", return_dict=True)
+        ids = enc["input_ids"].to(model.device)
+        mask = enc["attention_mask"].to(model.device)
+        out = model.generate(input_ids=ids, attention_mask=mask, max_new_tokens=300, do_sample=False)
         text = tok.decode(out[0][ids.shape[1] :], skip_special_tokens=True)
         return text, int(ids.shape[1]), int(out.shape[1] - ids.shape[1])
 
