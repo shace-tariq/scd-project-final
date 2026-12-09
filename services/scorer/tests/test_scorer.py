@@ -66,7 +66,7 @@ def test_no_evidence_means_abstain() -> None:
     assert out.score.abstained and out.score.score is None
 
 
-def test_model_may_abstain() -> None:
+def test_model_abstain_with_evidence_falls_back_to_feature_rules() -> None:
     out = Scorer(
         local=RecordedLLM(
             default=json.dumps(
@@ -74,7 +74,8 @@ def test_model_may_abstain() -> None:
             )
         )
     ).score(req())
-    assert out.score.abstained
+    assert not out.score.abstained and out.score.score is not None
+    assert out.backend == "rules" and "abstained" in out.fallbacks[0]
 
 
 def test_poisoned_evidence_is_fenced_and_sanitised() -> None:
@@ -92,3 +93,9 @@ def test_rule_scores_are_bounded() -> None:
         assert 0 <= s <= 5 and 0 < c <= 1
     assert rule_score(Dimension.RISK, {"blockers": 1})[0] == 0
     assert rule_score(Dimension.FEASIBILITY, {"hours_ratio": 0.3, "skill_overlap": 1})[0] == 5
+
+
+def test_bare_card_id_is_mapped_to_its_evidence_id() -> None:
+    bare = json.dumps({"score": 3, "confidence": 0.6, "evidence_ids": ["card_a"], "reason": "see card_a"})
+    out = Scorer(local=RecordedLLM(default=bare)).score(req())
+    assert out.backend == "local" and out.score.evidence_ids == ["card_a#c0"]

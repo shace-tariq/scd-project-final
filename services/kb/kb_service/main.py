@@ -5,10 +5,12 @@ Corpus source, in order: Postgres (DATABASE_URL) or a JSONL snapshot (KB_SNAPSHO
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import threading
 import time
+from collections import OrderedDict
 from typing import Any
 
 from fastapi import HTTPException
@@ -27,6 +29,10 @@ CARDS = Gauge("kb_cards", "Cards in the index")
 
 _state: dict[str, Any] = {"index": None, "loaded_at": 0.0, "error": None}
 _lock = threading.Lock()
+_load_lock = threading.Lock()  # one corpus/model load at a time (probes and requests used to start several)
+_cache: OrderedDict[str, list[Hit]] = OrderedDict()  # recent searches; cleared on reload
+_cache_lock = threading.Lock()
+CACHE_SIZE = int(os.environ.get("KB_SEARCH_CACHE", "256"))
 
 
 def _load() -> HybridIndex:
@@ -46,10 +52,14 @@ def _load() -> HybridIndex:
 
 def reload() -> dict[str, Any]:
     started = time.time()
-    idx = _load()
-    with _lock:
-        _state["index"] = idx
-        _state["loaded_at"] = time.time()
+    with _load_lock:
+        idx = _load()
+        with _lock:
+            _state["index"] = idx
+            _state["loaded_at"] = time.time()
+            _state["error"] = None
+        with _cache_lock:
+            _cache.clear()
     return {
         "cards": len(idx.corpus.cards),
         "chunks": len(idx.corpus.chunks),
@@ -59,26 +69,70 @@ def reload() -> dict[str, Any]:
 
 def index() -> HybridIndex:
     if _state["index"] is None:
-        reload()
+        with _load_lock:  # the first caller loads; the others wait for it instead of loading again
+            if _state["index"] is None:
+                _load_in_place()
     return _state["index"]  # type: ignore[no-any-return]
 
 
-def _ready() -> bool | str:
+def _load_in_place() -> None:
     try:
-        return True if index() is not None else "index not loaded"
+        idx = _load()
     except Exception as exc:
-        return f"load failed: {exc}"
+        _state["error"] = str(exc)
+        raise
+    with _lock:
+        _state["index"] = idx
+        _state["loaded_at"] = time.time()
+        _state["error"] = None
+
+
+def _background_load() -> None:
+    try:
+        index()
+    except Exception as exc:
+        log.error("kb index load failed: %s", exc)
+
+
+def _ready() -> bool | str:
+    """Never loads on the probe thread: a 3s probe used to start a 30s+ load, again on every probe."""
+    if _state["index"] is not None:
+        return True
+    if not _load_lock.locked():
+        threading.Thread(target=_background_load, daemon=True).start()
+    return f"load failed: {_state['error']}" if _state["error"] else "index loading"
 
 
 app = create_app("kb", _ready)
 
 
+@app.on_event("startup")
+def _warm() -> None:
+    """Load the corpus and both ONNX models at start, not on the first user search."""
+    threading.Thread(target=_background_load, daemon=True).start()
+
+
 @app.post("/search", response_model=list[Hit])
 def search(req: SearchRequest) -> list[Hit]:
     started = time.perf_counter()
-    hits = index().search(req)
-    SEARCH_LATENCY.labels(req.mode).observe(time.perf_counter() - started)
-    return hits
+    idx = index()
+    key = json.dumps([_state["loaded_at"], req.model_dump(mode="json")], sort_keys=True)
+    with _cache_lock:
+        cached = _cache.get(key)
+        if cached is not None:
+            _cache.move_to_end(key)
+    if cached is not None:
+        SEARCH_LATENCY.labels("cache").observe(time.perf_counter() - started)
+        return [h.model_copy() for h in cached]
+    hits = idx.search(req)
+    with _cache_lock:
+        _cache[key] = hits
+        while len(_cache) > CACHE_SIZE:
+            _cache.popitem(last=False)
+    took = time.perf_counter() - started
+    SEARCH_LATENCY.labels(req.mode).observe(took)
+    log.info("search k=%d candidates reranked in %.2fs: %s", req.k, took, req.query[:60])
+    return [h.model_copy() for h in hits]
 
 
 class SimilarRequest(BaseModel):
