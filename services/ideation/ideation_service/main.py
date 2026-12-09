@@ -36,7 +36,7 @@ class HttpDeps:
 deps = HttpDeps()
 model = hosted_from_env()
 settings = Settings(
-    min_sim=float(os.environ.get("EVIDENCE_MIN_SIM", "0.55")),
+    min_sim=float(os.environ.get("EVIDENCE_MIN_SIM", "0.6")),
     defeat_sim=float(os.environ.get("DEFEAT_MIN_SIM", "0.86")),
 )
 app = create_app("ideation")

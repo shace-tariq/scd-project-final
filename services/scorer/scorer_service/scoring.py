@@ -95,6 +95,10 @@ class Scorer:
             model, system_prompt(req.dimension), build_user_prompt(req), ModelReply, max_tokens=300
         )
         allowed = {e.evidence_id for e in req.evidence}
+        by_card: dict[str, str] = {}
+        for e in req.evidence:  # models often cite the card id without its chunk suffix
+            by_card.setdefault(e.evidence_id.split("#")[0], e.evidence_id)
+        reply.evidence_ids = list(dict.fromkeys(e if e in allowed else by_card.get(e, e) for e in reply.evidence_ids))
         bad = [e for e in reply.evidence_ids if e not in allowed]
         if bad:
             self.stats["invalid"] += 1
@@ -133,6 +137,12 @@ class Scorer:
                     fallbacks.append(f"{name}: {exc}")
                     self.stats["fallback"] += 1
                     continue
+                if reply.abstain:
+                    # Evidence was retrieved (the empty case returned above), so a model abstain is not
+                    # "no evidence": score from the evidence-derived features instead of dropping the dimension.
+                    fallbacks.append(f"{name}: model abstained with {len(req.evidence)} evidence items")
+                    self.stats["fallback"] += 1
+                    break
                 self.stats[name] += 1
                 ds = DimensionScore(
                     dimension=req.dimension,
