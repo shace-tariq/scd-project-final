@@ -1,0 +1,60 @@
+# M4 daily: new cards from HN, GitHub and DEV through M5 (the only pod with internet), ingested via M6 (KB_URL), then niches recomputed.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scouts-daily
+  namespace: idea-validator
+  labels:
+    app: scouts-daily
+    part-of: idea-validator
+spec:
+  schedule: 30 2 * * *
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app: scouts-daily
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: scouts-daily
+            image: REGISTRY/scouts:TAG
+            command:
+            - sh
+            - -c
+            - python -m scouts.run --source all --limit 150 && python -c "import urllib.request as u;print(u.urlopen(u.Request('http://analyst:8000/recompute',data=b'{}',headers={'content-type':'application/json'}),timeout=600).read())"
+            envFrom:
+            - configMapRef:
+                name: app-config
+            env: []
+            volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                cpu: 500m
+                memory: 384Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                - ALL
+          volumes:
+          - name: tmp
+            emptyDir: {}

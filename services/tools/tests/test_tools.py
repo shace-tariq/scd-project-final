@@ -98,3 +98,28 @@ def test_rate_limiter_spaces_requests() -> None:
     assert rl.wait_time("a.com", 100.0) == 0
     assert rl.wait_time("a.com", 100.0) == pytest.approx(0.5)
     assert rl.wait_time("a.com", 100.0) == pytest.approx(1.0)
+
+
+def test_llm_proxy_refuses_when_not_configured_and_caps_tokens(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import httpx
+    import respx
+    from fastapi.testclient import TestClient
+
+    from tools_layer.main import app
+
+    c = TestClient(app)
+    monkeypatch.delenv("UPSTREAM_LLM_BASE_URL", raising=False)
+    assert c.post("/llm/v1/chat/completions", json={"model": "m"}).status_code == 503
+    monkeypatch.setenv("UPSTREAM_LLM_BASE_URL", "https://llm.example/openai/v1")
+    monkeypatch.setenv("UPSTREAM_LLM_API_KEY", "k")
+    monkeypatch.setenv("UPSTREAM_LLM_MODELS", "good")
+    assert c.post("/llm/v1/chat/completions", json={"model": "bad"}).status_code == 403
+    with respx.mock:
+        route = respx.post("https://llm.example/openai/v1/chat/completions").mock(
+            return_value=httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+        )
+        r = c.post("/llm/v1/chat/completions", json={"model": "good", "max_tokens": 99999, "messages": []})
+        assert r.status_code == 200
+        sent = route.calls[0].request
+        assert sent.headers["authorization"] == "Bearer k"
+        assert b'"max_tokens":1200' in sent.content.replace(b" ", b"")
