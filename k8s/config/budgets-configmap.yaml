@@ -25,6 +25,6 @@ data:
     timeouts_s:
       scorer: 120
       verdict: 10
-      search: 30
+      search: 60
       discover: 240
     min_relevant_evidence: 3   # fewer relevant cards -> offer a deep search (scouts on demand)
